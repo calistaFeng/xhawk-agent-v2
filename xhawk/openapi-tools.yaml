@@ -1,0 +1,342 @@
+openapi: 3.0.3
+info:
+  title: xHawk Graph Query Service
+  version: 0.1.0
+servers:
+  - url: http://host.docker.internal:8010
+paths:
+  /api/v1/snapshot/latest:
+    get:
+      operationId: latest_snapshot
+      summary: Get latest xHawk diagnosis snapshot.
+      responses:
+        "200":
+          description: Latest snapshot metadata.
+  /api/v1/diagnosis/l1:
+    post:
+      operationId: diagnose_l1
+      summary: Run global L1 inventory diagnosis.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarehouseScopeRequest"
+            examples:
+              all_warehouses:
+                value:
+                  snapshot_id: null
+                  warehouse_scope: []
+      responses:
+        "200":
+          description: L1 diagnosis result.
+  /api/v1/diagnosis/l2:
+    post:
+      operationId: diagnose_l2
+      summary: Run L2 category structure diagnosis.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/L2Request"
+            examples:
+              fruit_category:
+                value:
+                  snapshot_id: null
+                  warehouse_scope: []
+                  category_id: CAT-FRUIT
+      responses:
+        "200":
+          description: L2 diagnosis result.
+  /api/v1/diagnosis/l3:
+    post:
+      operationId: diagnose_l3
+      summary: Run L3 SKU risk diagnosis.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/L3Request"
+            examples:
+              fruit_category:
+                value:
+                  snapshot_id: null
+                  warehouse_scope: []
+                  category_id: CAT-FRUIT
+                  sku_ids: []
+                  scan_mode: focused
+      responses:
+        "200":
+          description: L3 diagnosis result.
+  /api/v1/diagnosis/l4:
+    post:
+      operationId: diagnose_l4
+      summary: Run L4 warehouse transfer planning.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/L4Request"
+            examples:
+              peach_transfer_scope:
+                value:
+                  snapshot_id: null
+                  warehouse_scope: []
+                  risk_event_ids: []
+                  sku_ids: [MAT-FR-005]
+      responses:
+        "200":
+          description: L4 diagnosis result.
+  /api/v1/diagnosis/l5:
+    post:
+      operationId: diagnose_l5
+      summary: Run L5 batch expiry and FEFO check.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/L5Request"
+            examples:
+              peach_batches:
+                value:
+                  snapshot_id: null
+                  warehouse_scope: []
+                  action_ids: []
+                  sku_ids: [MAT-FR-005]
+                  warehouse_ids: []
+      responses:
+        "200":
+          description: L5 diagnosis result.
+  /api/v1/simulation/run:
+    post:
+      operationId: run_simulation
+      summary: Run xHawk what-if simulation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationRequest"
+            examples:
+              combined_peach:
+                value:
+                  snapshot_id: null
+                  warehouse_scope: []
+                  scenario_type: combined
+                  assumptions:
+                    horizon_days: 7
+                    discount: 0.7
+                  sku_ids: [MAT-FR-005]
+      responses:
+        "200":
+          description: Simulation result.
+  /api/v1/actions/submit:
+    post:
+      operationId: submit_actions
+      summary: Submit generated actions to Action Center.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitActionRequest"
+            examples:
+              action_ids:
+                value:
+                  action_ids: [ACT-001, ACT-002]
+                  actions: []
+                  approver: demo-user
+                  note: MVP smoke test
+              full_actions:
+                value:
+                  action_ids: []
+                  actions:
+                    - action_id: ACT-CONTRACT-001
+                      target:
+                        sku_id: MAT-FR-005
+                  approver: demo-user
+                  note: Submit generated action payload.
+      responses:
+        "200":
+          description: Action submission receipts.
+components:
+  schemas:
+    WarehouseScopeRequest:
+      type: object
+      required: [warehouse_scope]
+      properties:
+        snapshot_id:
+          type: string
+          nullable: true
+        warehouse_scope:
+          type: array
+          description: Warehouse scope. Use an empty array for all warehouses.
+          default: []
+          nullable: false
+          items:
+            type: string
+    L2Request:
+      type: object
+      required: [warehouse_scope, category_id]
+      properties:
+        snapshot_id:
+          type: string
+          nullable: true
+        warehouse_scope:
+          type: array
+          description: Warehouse scope. Use an empty array for all warehouses.
+          default: []
+          nullable: false
+          items:
+            type: string
+        category_id:
+          type: string
+          description: Category id, e.g. CAT-FRUIT, CAT-MEAT, CAT-VEG.
+    L3Request:
+      type: object
+      required: [warehouse_scope]
+      properties:
+        snapshot_id:
+          type: string
+          nullable: true
+        warehouse_scope:
+          type: array
+          description: Warehouse scope. Use an empty array for all warehouses.
+          default: []
+          nullable: false
+          items:
+            type: string
+        category_id:
+          type: string
+          nullable: true
+        sku_ids:
+          type: array
+          description: SKU scope. Use an empty array if no SKU filter is needed.
+          default: []
+          nullable: false
+          items:
+            type: string
+        scan_mode:
+          type: string
+          enum: [inherited, full, focused]
+          default: focused
+    L4Request:
+      type: object
+      required: [warehouse_scope]
+      properties:
+        snapshot_id:
+          type: string
+          nullable: true
+        warehouse_scope:
+          type: array
+          description: Warehouse scope. Use an empty array for all warehouses.
+          default: []
+          nullable: false
+          items:
+            type: string
+        risk_event_ids:
+          type: array
+          description: Risk event scope. Use an empty array if no risk-event filter is needed.
+          default: []
+          nullable: false
+          items:
+            type: string
+        sku_ids:
+          type: array
+          description: SKU scope. Use an empty array if no SKU filter is needed.
+          default: []
+          nullable: false
+          items:
+            type: string
+    L5Request:
+      type: object
+      required: [warehouse_scope]
+      properties:
+        snapshot_id:
+          type: string
+          nullable: true
+        warehouse_scope:
+          type: array
+          description: Warehouse scope. Use an empty array for all warehouses.
+          default: []
+          nullable: false
+          items:
+            type: string
+        action_ids:
+          type: array
+          description: Action scope. Use an empty array if no action filter is needed.
+          default: []
+          nullable: false
+          items:
+            type: string
+        sku_ids:
+          type: array
+          description: SKU scope. Use an empty array if no SKU filter is needed.
+          default: []
+          nullable: false
+          items:
+            type: string
+        warehouse_ids:
+          type: array
+          description: Warehouse scope. Use an empty array if no warehouse filter is needed.
+          default: []
+          nullable: false
+          items:
+            type: string
+    SimulationRequest:
+      type: object
+      required: [warehouse_scope, scenario_type]
+      properties:
+        snapshot_id:
+          type: string
+          nullable: true
+        warehouse_scope:
+          type: array
+          description: Warehouse scope. Use an empty array for all warehouses.
+          default: []
+          nullable: false
+          items:
+            type: string
+        scenario_type:
+          type: string
+          enum: [no_action, transfer, promotion, stop_po, parameter_adjustment, combined]
+        assumptions:
+          type: object
+          default: {}
+          nullable: false
+          additionalProperties: true
+        sku_ids:
+          type: array
+          description: SKU scope. Use an empty array if no SKU filter is needed.
+          default: []
+          nullable: false
+          items:
+            type: string
+    SubmitActionRequest:
+      type: object
+      properties:
+        action_ids:
+          type: array
+          description: Action IDs to submit. Use an empty array when submitting full action objects.
+          default: []
+          nullable: false
+          items:
+            type: string
+        actions:
+          type: array
+          description: Full action payloads to submit. Use an empty array when submitting by action IDs.
+          default: []
+          nullable: false
+          items:
+            type: object
+            additionalProperties: true
+        approver:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true

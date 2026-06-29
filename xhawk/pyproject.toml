@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xhawk"
+version = "0.1.0"
+description = "xHawk supply-chain decision service."
+requires-python = ">=3.11"
+
+[tool.setuptools]
+packages = [
+    "xhawk",
+    "xhawk.app",
+    "xhawk.app.api",
+    "xhawk.app.api.v1",
+    "xhawk.app.api.v1.endpoints",
+    "xhawk.app.core",
+    "xhawk.app.orm",
+    "xhawk.app.repository",
+    "xhawk.app.schemas",
+    "xhawk.app.services",
+]
+
+[tool.setuptools.package-dir]
+xhawk = "."
+"xhawk.app" = "app"
+"xhawk.app.api" = "app/api"
+"xhawk.app.api.v1" = "app/api/v1"
+"xhawk.app.api.v1.endpoints" = "app/api/v1/endpoints"
+"xhawk.app.core" = "app/core"
+"xhawk.app.orm" = "app/orm"
+"xhawk.app.repository" = "app/repository"
+"xhawk.app.schemas" = "app/schemas"
+"xhawk.app.services" = "app/services"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
