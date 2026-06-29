@@ -70,7 +70,7 @@ MVP 阶段不需要额外表单。用户自然提问，后续节点负责抽取�
 | ------------------- | ------------- | ---- | ------------ | ------------------------------------------------------------------------------------------------- |
 | `level`           | String        | 否   | 空           | `L1`、`L2`、`L3`、`L4`、`L5`、`SIM`、`ACTION`、`EXPLAIN`。                        |
 | `category_id`     | String        | 否   | 空           | `CAT-MEAT`、`CAT-FRUIT`、`CAT-VEG`。                                                        |
-| `sku_ids`         | Array[String] | 否   | `[]`       | SKU 过滤条件。水蜜桃演示使用 `["MAT-FR-005"]`。                                                 |
+| `sku_ids`         | Array[String] | 否   | `[]`       | SKU 过滤条件。水蜜桃演示使用`["MAT-FR-005"]`。                                                  |
 | `warehouse_scope` | Array[String] | 否   | `[]`       | 仓库过滤条件。空数组表示全部仓库。                                                                |
 | `scenario_type`   | String        | 否   | `combined` | `no_action`、`transfer`、`promotion`、`stop_po`、`parameter_adjustment`、`combined`。 |
 | `action_ids`      | Array[String] | 否   | `[]`       | 要提交的动作 ID。                                                                                 |
@@ -171,20 +171,20 @@ MVP 阶段不需要额外表单。用户自然提问，后续节点负责抽取�
 
 将以下 Markdown 文档导入同一个 Dify Knowledge Base：
 
-| 文档 | 用途 |
-|---|---|
-| `docs/dify-knowledge-retrieval-rules.md` | L1-L5 诊断规则、状态判定、下一步建议。 |
-| `docs/dify-knowledge-retrieval-metrics.md` | DII、超储、净收益、售完概率、仿真表等指标口径。 |
+| 文档                                              | 用途                                                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `docs/dify-knowledge-retrieval-rules.md`        | L1-L5 诊断规则、状态判定、下一步建议。                                                |
+| `docs/dify-knowledge-retrieval-metrics.md`      | DII、超储、净收益、售完概率、仿真表等指标口径。                                       |
 | `docs/dify-knowledge-retrieval-scm-glossary.md` | Category、Sku、Warehouse、BatchLot、RiskEvent、ActionRecommendation 等 SCM 字段说明。 |
 
 ### 6.2 推荐配置
 
-| 配置项 | 值 |
-|---|---|
-| Query | `{{sys.query}}` |
-| Top K | `5` |
-| Score threshold | `0.45` |
-| 写入变量 | `knowledge_context_text` |
+| 配置项          | 值                         |
+| --------------- | -------------------------- |
+| Query           | `{{sys.query}}`          |
+| Top K           | `5`                      |
+| Score threshold | `0.45`                   |
+| 写入变量        | `knowledge_context_text` |
 
 检索目标是与当前用户问题相关的 xHawk L1-L5 诊断规则、指标解释和 SCM 字段定义。知识库名为 `xHawk MVP Explainability`。
 
@@ -205,19 +205,19 @@ Reason Card 必须遵守：
 
 按以下顺序判断：
 
-| 分支          | 条件                                                            | 下一个节点                             |
-| ------------- | --------------------------------------------------------------- | -------------------------------------- |
-| L2 缺品类     | `level == "L2"` 且 `category_id` 为空                       | 追问品类                               |
-| ACTION 确认   | `level == "ACTION"` 且用户明确确认提交                        | `submit_actions`                     |
-| ACTION 预确认 | `level == "ACTION"` 且用户未明确确认                          | `ACTION_CONFIRM`                     |
-| L1            | `level == "L1"` 或 `class_label == "L1_GLOBAL"`             | `diagnose_l1`                        |
-| L2            | `level == "L2"` 或 `class_label == "L2_CATEGORY"`           | `diagnose_l2`                        |
-| L3            | `level == "L3"` 或 `class_label == "L3_SKU"`                | `diagnose_l3`                        |
-| L4            | `level == "L4"` 或 `class_label == "L4_TRANSFER"`           | `diagnose_l4`                        |
-| L5            | `level == "L5"` 或 `class_label == "L5_BATCH"`              | `diagnose_l5`                        |
-| SIM           | `level == "SIM"` 或 `class_label == "SIMULATION"`           | `run_simulation`                     |
-| EXPLAIN       | `level == "EXPLAIN"` 或 `class_label == "EXPLAIN_FOLLOWUP"` | 不调工具，直接进入 `LLM Reason Card` |
-| 兜底          | 都未命中                                                        | `diagnose_l1`                        |
+| 分支          | 条件                                                            | 下一个节点                            |
+| ------------- | --------------------------------------------------------------- | ------------------------------------- |
+| L2 缺品类     | `level == "L2"` 且 `category_id` 为空                       | 追问品类                              |
+| ACTION 确认   | `level == "ACTION"` 且用户明确确认提交                        | `submit_actions`                    |
+| ACTION 预确认 | `level == "ACTION"` 且用户未明确确认                          | `ACTION_CONFIRM`                    |
+| L1            | `level == "L1"` 或 `class_label == "L1_GLOBAL"`             | `diagnose_l1`                       |
+| L2            | `level == "L2"` 或 `class_label == "L2_CATEGORY"`           | `diagnose_l2`                       |
+| L3            | `level == "L3"` 或 `class_label == "L3_SKU"`                | `diagnose_l3`                       |
+| L4            | `level == "L4"` 或 `class_label == "L4_TRANSFER"`           | `diagnose_l4`                       |
+| L5            | `level == "L5"` 或 `class_label == "L5_BATCH"`              | `diagnose_l5`                       |
+| SIM           | `level == "SIM"` 或 `class_label == "SIMULATION"`           | `run_simulation`                    |
+| EXPLAIN       | `level == "EXPLAIN"` 或 `class_label == "EXPLAIN_FOLLOWUP"` | 不调工具，直接进入`LLM Reason Card` |
+| 兜底          | 都未命中                                                        | `diagnose_l1`                       |
 
 建议在 L1 前增加关键词强制分支，避免抽取或分类偶发失败时落到兜底：
 
@@ -246,13 +246,6 @@ Reason Card 必须遵守：
 
 ### L1: `diagnose_l1`
 
-```json
-{
-  "snapshot_id": null,
-  "warehouse_scope": []
-}
-```
-
 动态版本：
 
 ```json
@@ -272,16 +265,6 @@ Reason Card 必须遵守：
 }
 ```
 
-演示固定值：
-
-```json
-{
-  "snapshot_id": null,
-  "warehouse_scope": [],
-  "category_id": "CAT-FRUIT"
-}
-```
-
 ### L3: `diagnose_l3`
 
 ```json
@@ -290,18 +273,6 @@ Reason Card 必须遵守：
   "warehouse_scope": "{{warehouse_scope}}",
   "category_id": "{{category_id}}",
   "sku_ids": "{{sku_ids}}",
-  "scan_mode": "focused"
-}
-```
-
-演示固定值：
-
-```json
-{
-  "snapshot_id": null,
-  "warehouse_scope": [],
-  "category_id": "CAT-FRUIT",
-  "sku_ids": ["MAT-FR-005"],
   "scan_mode": "focused"
 }
 ```
@@ -317,17 +288,6 @@ Reason Card 必须遵守：
 }
 ```
 
-演示固定值：
-
-```json
-{
-  "snapshot_id": null,
-  "warehouse_scope": [],
-  "risk_event_ids": [],
-  "sku_ids": ["MAT-FR-005"]
-}
-```
-
 ### L5: `diagnose_l5`
 
 ```json
@@ -337,18 +297,6 @@ Reason Card 必须遵守：
   "action_ids": [],
   "sku_ids": "{{sku_ids}}",
   "warehouse_ids": "{{warehouse_scope}}"
-}
-```
-
-演示固定值：
-
-```json
-{
-  "snapshot_id": null,
-  "warehouse_scope": [],
-  "action_ids": [],
-  "sku_ids": ["MAT-FR-005"],
-  "warehouse_ids": []
 }
 ```
 
@@ -368,21 +316,6 @@ Reason Card 必须遵守：
 ```
 
 实测注意：`assumptions` 必须作为完整 JSON Object 传入，不能把 `horizon_days` 或 `discount` 单独绑定到 `assumptions` 字段。若 Dify 字段表单模式无法稳定传嵌套对象，MVP 先使用下面的演示固定值。
-
-演示固定值：
-
-```json
-{
-  "snapshot_id": null,
-  "warehouse_scope": [],
-  "scenario_type": "combined",
-  "assumptions": {
-    "horizon_days": 7,
-    "discount": 0.7
-  },
-  "sku_ids": ["MAT-FR-005"]
-}
-```
 
 ### ACTION: `submit_actions`
 
@@ -406,17 +339,6 @@ Reason Card 必须遵守：
 }
 ```
 
-演示固定值：
-
-```json
-{
-  "action_ids": ["ACT-001", "ACT-002"],
-  "actions": [],
-  "approver": "dify-demo-user",
-  "note": "确认提交 ACT-001 和 ACT-002。"
-}
-```
-
 ## 9. Variable Assigner
 
 每个工具分支完成后，先写入变量，再进入 `LLM Reason Card`。
@@ -431,9 +353,9 @@ Reason Card 必须遵守：
 | SIM            | `last_level="SIM"`，`current_tool_result_text=Tool run_simulation.text`，`last_simulation_text=Tool run_simulation.text`                                                                |
 | ACTION_CONFIRM | `last_level="ACTION_CONFIRM"`，`pending_action_ids=Extract xHawk Params.action_ids`，`action_confirmed=false`                                                                           |
 | ACTION         | `last_level="ACTION"`，`current_tool_result_text=Tool submit_actions.text`，`last_action_receipts_text=Tool submit_actions.text`，`pending_action_ids=[]`，`action_confirmed=false` |
-| EXPLAIN        | 不覆盖诊断变量，直接读取上一次 `last_diagnosis_text` / `last_simulation_text` / `last_action_receipts_text`。                                                                           |
+| EXPLAIN        | 不覆盖诊断变量，直接读取上一次`last_diagnosis_text` / `last_simulation_text` / `last_action_receipts_text`。                                                                            |
 
-实测注意：OpenAPI Tool 的结构化 `json` 输出在 Dify 中可能显示为 `Array[Object]`，不一定能赋值给 Object 变量。经营会演示版优先使用 `Tool xxx.text` 写入 String 变量，避免类型不匹配。`pending_action_ids` 在 ACTION_CONFIRM 中建议用“覆盖”，不要用“扩展”，避免残留旧动作 ID；ACTION 完成后用“清空”或“覆盖 []”。
+实测注意：OpenAPI Tool 的结构化 `json` 输出在 Dify 中可能显示为 `Array[Object]`，不一定能赋值给 Object 变量。先使用 `Tool xxx.text` 写入 String 变量，避免类型不匹配。`pending_action_ids` 在 ACTION_CONFIRM 中用“覆盖”，不用“扩展”，避免残留旧动作 ID；ACTION 完成后用“清空”或“覆盖 []”。
 
 ## 10. ACTION_CONFIRM 节点
 
@@ -553,15 +475,15 @@ User Prompt：
 
 | 轮次 | 用户输入                                 | 预期路由                                     | 稳定性检查                                                    |
 | ---- | ---------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
-| 1    | 当前库存总体是否异常？                   | L1 /`diagnose_l1`                          | 引用 `status`、`top_categories`、`risk_events`。        |
+| 1    | 当前库存总体是否异常？                   | L1 /`diagnose_l1`                          | 引用`status`、`top_categories`、`risk_events`。         |
 | 2    | 下钻水果品类，为什么说它风险高？         | L2 /`diagnose_l2`                          | `category_id=CAT-FRUIT`，返回 `drill_down_skus`。         |
 | 3    | 看一下水蜜桃的 SKU 风险。                | L3 /`diagnose_l3`                          | `sku_ids=["MAT-FR-005"]`，返回 `action_recommendations`。 |
-| 4    | 水蜜桃批次还来得及调拨吗？               | L5 /`diagnose_l5`                          | 返回 `corrections`，不编造批次事实。                        |
-| 5    | 如果不处理，7 天后会怎样？给我方案对比。 | SIM /`run_simulation`                      | 引用 `comparison_table`。                                   |
-| 6    | 确认提交 ACT-001 和 ACT-002。            | ACTION_CONFIRM 后 ACTION /`submit_actions` | 返回 `submitted_count`、`action_receipts[].status`。      |
-| 7    | DII 是什么口径？                         | Knowledge Retrieval / Reason Card           | 只解释概念，不生成当前业务事实。                             |
-| 8    | remaining_days 是什么字段？              | Knowledge Retrieval / Reason Card           | 解释批次剩余效期，不换算具体日期。                           |
-| 9    | 为什么 need_l5_check=true 要先做 L5？    | Knowledge Retrieval / Reason Card           | 解释 L4 到 L5 的效期校验边界。                               |
+| 4    | 水蜜桃批次还来得及调拨吗？               | L5 /`diagnose_l5`                          | 返回`corrections`，不编造批次事实。                         |
+| 5    | 如果不处理，7 天后会怎样？给我方案对比。 | SIM /`run_simulation`                      | 引用`comparison_table`。                                    |
+| 6    | 确认提交 ACT-001 和 ACT-002。            | ACTION_CONFIRM 后 ACTION /`submit_actions` | 返回`submitted_count`、`action_receipts[].status`。       |
+| 7    | DII 是什么口径？                         | Knowledge Retrieval / Reason Card            | 只解释概念，不生成当前业务事实。                              |
+| 8    | remaining_days 是什么字段？              | Knowledge Retrieval / Reason Card            | 解释批次剩余效期，不换算具体日期。                            |
+| 9    | 为什么 need_l5_check=true 要先做 L5？    | Knowledge Retrieval / Reason Card            | 解释 L4 到 L5 的效期校验边界。                                |
 
 每轮验收：
 
@@ -574,11 +496,11 @@ User Prompt：
 
 ## 14. 失败处理
 
-| 失败场景                | 处理方式                                                                           |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| L2 没有 `category_id` | 追问用户选择肉类、水果或蔬菜。                                                     |
-| 无法识别 SKU 名称       | 让用户提供 SKU ID 或商品名，不编造 ID。                                            |
-| 数组变成字符串          | 增加 Template/Code 节点，归一化 `warehouse_scope`、`sku_ids`、`action_ids`。 |
-| 工具超时                | 提醒操作者检查 `GET /health` 和 Dify server URL。                                |
-| ACTION 没有动作 ID      | 优先使用上一轮 `pending_action_ids`，否则让用户指定动作 ID。                     |
-| 工具返回为空            | 如实说明未查到稳定结果，不补造数据。                                               |
+| 失败场景               | 处理方式                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| L2 没有`category_id` | 追问用户选择肉类、水果或蔬菜。                                                    |
+| 无法识别 SKU 名称      | 让用户提供 SKU ID 或商品名，不编造 ID。                                           |
+| 数组变成字符串         | 增加 Template/Code 节点，归一化`warehouse_scope`、`sku_ids`、`action_ids`。 |
+| 工具超时               | 提醒操作者检查`GET /health` 和 Dify server URL。                                |
+| ACTION 没有动作 ID     | 优先使用上一轮`pending_action_ids`，否则让用户指定动作 ID。                     |
+| 工具返回为空           | 如实说明未查到稳定结果，不补造数据。                                              |

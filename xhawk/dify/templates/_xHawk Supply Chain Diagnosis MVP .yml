@@ -14,6 +14,11 @@ dependencies:
   value:
     marketplace_plugin_unique_identifier: langgenius/deepseek:0.0.17@f7a5c1d222d17ee419b17a80d6e4923838fe93788dc724a3af73fbc6990b3a32
     version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.1@0924de1d15a8a35b0cc64ff396c68d5edddcfbc495a1e52ea57e8648434eff4b
+    version: null
 kind: app
 version: 0.6.0
 workflow:
@@ -305,19 +310,6 @@ workflow:
       source: '1782121239504'
       sourceHandle: '1782122125825'
       target: '1782300000000'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
-        sourceType: knowledge-retrieval
-        targetType: assigner
-      id: 1782300000000-source-1782300000001-target
-      selected: false
-      source: '1782300000000'
-      sourceHandle: source
-      target: '1782300000001'
       targetHandle: target
       type: custom
       zIndex: 0
@@ -620,6 +612,7 @@ workflow:
         sourceType: assigner
         targetType: answer
       id: 1782267232007-source-1782203267157-target
+      selected: false
       source: '1782267232007'
       sourceHandle: source
       target: '1782203267157'
@@ -631,6 +624,7 @@ workflow:
         sourceType: assigner
         targetType: llm
       id: 1782266774000-source-1782180981712-target
+      selected: false
       source: '1782266774000'
       sourceHandle: source
       target: '1782180981712'
@@ -643,6 +637,7 @@ workflow:
         sourceType: tool
         targetType: assigner
       id: 1782192755858-source-1782268886230-target
+      selected: false
       source: '1782192755858'
       sourceHandle: source
       target: '1782268886230'
@@ -654,6 +649,7 @@ workflow:
         sourceType: assigner
         targetType: llm
       id: 1782268886230-source-1782180981712-target
+      selected: false
       source: '1782268886230'
       sourceHandle: source
       target: '1782180981712'
@@ -665,6 +661,7 @@ workflow:
         sourceType: if-else
         targetType: llm
       id: 1782179175422-6dc75942-65fb-4cba-b0c5-bd04525abf84-1782180981712-target
+      selected: false
       source: '1782179175422'
       sourceHandle: 6dc75942-65fb-4cba-b0c5-bd04525abf84
       target: '1782180981712'
@@ -683,6 +680,30 @@ workflow:
       targetHandle: target
       type: custom
       zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: code
+      id: 1782300000000-source-1782712500054-target
+      selected: false
+      source: '1782300000000'
+      sourceHandle: source
+      target: '1782712500054'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: code
+        targetType: assigner
+      id: 1782712500054-source-1782300000001-target
+      source: '1782712500054'
+      sourceHandle: source
+      target: '1782300000001'
+      targetHandle: target
+      type: custom
+      zIndex: 0
     nodes:
     - data:
         selected: false
@@ -692,12 +713,12 @@ workflow:
       height: 71
       id: '1782119055608'
       position:
-        x: 54.00298606318438
-        y: 793.1342687961584
+        x: 162.95394603791704
+        y: 1180.6094470390863
       positionAbsolute:
-        x: 54.00298606318438
-        y: 793.1342687961584
-      selected: true
+        x: 162.95394603791704
+        y: 1180.6094470390863
+      selected: false
       sourcePosition: right
       targetPosition: left
       type: custom
@@ -847,11 +868,11 @@ workflow:
       height: 114
       id: '1782119503099'
       position:
-        x: 411.1238221608759
-        y: 753.2259299341085
+        x: 462.3637101416432
+        y: 1201.6094470390863
       positionAbsolute:
-        x: 411.1238221608759
-        y: 753.2259299341085
+        x: 462.3637101416432
+        y: 1201.6094470390863
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -952,26 +973,39 @@ workflow:
       height: 456
       id: '1782121239504'
       position:
-        x: 713.2416721953832
-        y: 741.6336936983878
+        x: 749.6629779246023
+        y: 1101.4584298693326
       positionAbsolute:
-        x: 713.2416721953832
-        y: 741.6336936983878
+        x: 749.6629779246023
+        y: 1101.4584298693326
       selected: false
       sourcePosition: right
       targetPosition: left
       type: custom
       width: 241
     - data:
-        dataset_ids: []
-        desc: '解释性知识库：xHawk MVP Explainability。导入后请在 Dify UI 中绑定该 Knowledge Base；检索结果只用于解释规则、指标和 SCM 字段，不覆盖工具返回事实。'
+        dataset_ids:
+        - ovh/v9PWMSx4+08RpU9UIBEqatTTkrlQ3miaoUM6z+q94TmsWQGFxffOBA6E8XOX
+        desc: 解释性知识库：xHawk MVP Explainability。导入后请在 Dify UI 中绑定该 Knowledge Base；检索结果只用于解释规则、指标和
+          SCM 字段，不覆盖工具返回事实。
+        metadata_filtering_mode: disabled
         multiple_retrieval_config:
-          reranking_enable: false
+          reranking_enable: true
+          reranking_mode: reranking_model
           reranking_model:
-            model: ''
-            provider: ''
+            model: qwen3-rerank
+            provider: langgenius/tongyi/tongyi
           score_threshold: 0.45
           top_k: 5
+          weights:
+            keyword_setting:
+              keyword_weight: 0.3
+            vector_setting:
+              embedding_model_name: text-embedding-v3
+              embedding_provider_name: langgenius/tongyi/tongyi
+              vector_weight: 0.7
+            weight_type: customized
+        query_attachment_selector: []
         query_variable_selector:
         - '1782119055608'
         - sys.query
@@ -979,14 +1013,14 @@ workflow:
         selected: false
         title: Knowledge Retrieval
         type: knowledge-retrieval
-      height: 92
+      height: 142
       id: '1782300000000'
       position:
-        x: 884
-        y: 741.6336936983878
+        x: 1003.6825268969071
+        y: 1504.6360389382191
       positionAbsolute:
-        x: 884
-        y: 741.6336936983878
+        x: 1003.6825268969071
+        y: 1504.6360389382191
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -998,8 +1032,8 @@ workflow:
         - input_type: variable
           operation: over-write
           value:
-          - '1782300000000'
-          - result
+          - '1782712500054'
+          - knowledge_context_text
           variable_selector:
           - conversation
           - knowledge_context_text
@@ -1007,14 +1041,14 @@ workflow:
         title: Assign Knowledge Context
         type: assigner
         version: '2'
-      height: 104
+      height: 126
       id: '1782300000001'
       position:
-        x: 1014
-        y: 741.6336936983878
+        x: 1314.4444220695875
+        y: 1242.572463768116
       positionAbsolute:
-        x: 1014
-        y: 741.6336936983878
+        x: 1314.4444220695875
+        y: 1242.572463768116
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -1026,7 +1060,10 @@ workflow:
         height: 160
         selected: false
         showAuthor: true
-        text: '{"root":{"children":[{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"Knowledge Retrieval 已启用：Classifier -> Knowledge Retrieval -> Assign Knowledge Context -> Router。知识库 xHawk MVP Explainability 只解释 L1-L5 规则、指标口径和 SCM 字段语义，不覆盖 FastAPI 工具返回事实。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""}],"direction":null,"format":"","indent":0,"type":"root","version":1}}'
+        text: '{"root":{"children":[{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"Knowledge
+          Retrieval 已启用：Classifier -> Knowledge Retrieval -> Assign Knowledge Context
+          -> Router。知识库 xHawk MVP Explainability 只解释 L1-L5 规则、指标口径和 SCM 字段语义，不覆盖 FastAPI
+          工具返回事实。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""}],"direction":null,"format":"","indent":0,"type":"root","version":1}}'
         theme: blue
         title: Knowledge Retrieval enabled
         type: ''
@@ -1034,11 +1071,11 @@ workflow:
       height: 160
       id: '1782179054336'
       position:
-        x: 1020.2386861321988
-        y: 1442.0224260744878
+        x: 1528.967327213761
+        y: 1923.0042654531646
       positionAbsolute:
-        x: 1020.2386861321988
-        y: 1442.0224260744878
+        x: 1528.967327213761
+        y: 1923.0042654531646
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -1057,7 +1094,7 @@ workflow:
             - level
           - comparison_operator: is
             id: 7258f6f1-596b-4071-b9b0-4883ec91eaab
-            value: ''
+            value: empty
             varType: string
             variable_selector:
             - '1782119503099'
@@ -1223,15 +1260,15 @@ workflow:
         selected: false
         title: Route xHawk Tool
         type: if-else
-      height: 1056
+      height: 1080
       id: '1782179175422'
       position:
-        x: 1044
-        y: 396.478260869565
+        x: 1648.9525964803206
+        y: 841.3496267555497
       positionAbsolute:
-        x: 1044
-        y: 396.478260869565
-      selected: false
+        x: 1648.9525964803206
+        y: 841.3496267555497
+      selected: true
       sourcePosition: right
       targetPosition: left
       type: custom
@@ -1246,11 +1283,11 @@ workflow:
       height: 158
       id: '1782179985749'
       position:
-        x: 1376.918447247144
-        y: 313.2173191664691
+        x: 2823.138945675412
+        y: 499.4362896169481
       positionAbsolute:
-        x: 1376.918447247144
-        y: 313.2173191664691
+        x: 2823.138945675412
+        y: 499.4362896169481
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -1273,7 +1310,9 @@ workflow:
             \ `text`、`json`、`files` 等内容。\n- 回答必须以“当前工具返回”为唯一事实来源。\n- 不得使用聊天历史、上一轮工具结果、上层诊断结果、示例文本、用户问题中的暗示，来补充当前工具没有返回的事实。\n\
             - 如果需要引用上层或上一轮上下文，必须满足以下条件之一：\n  - 当前工具返回中明确包含该上层字段；\n  - 当前输入中明确提供了 `upstream_context`、`previous_tool_result`、`conversation_context`\
             \ 等上下文字段。\n- 如果当前工具返回没有这些上下文字段，不得引用上一轮 L1/L2/L3/L4/L5 的状态、批次、SKU、仓库、动作建议或审批字段。\n\
-            - 如果当前工具返回为空且知识库没有命中解释材料，必须回答：“当前没有可用工具结果，无法给出事实判断”。\n- 如果当前工具返回为空但知识库命中字段、规则或指标解释，只能回答概念解释，并明确“这不是当前业务状态判断”。\n- 知识库上下文只能解释 L1-L5 规则、指标口径、字段含义和 SCM 语义；如果与 `current_tool_result_text` 冲突，永远以 `current_tool_result_text` 为准。\n\n## 二、硬性事实约束\n- 只能使用“当前工具返回”里的字段和值回答。\n\
+            - 如果当前工具返回为空且知识库没有命中解释材料，必须回答：“当前没有可用工具结果，无法给出事实判断”。\n- 如果当前工具返回为空但知识库命中字段、规则或指标解释，只能回答概念解释，并明确“这不是当前业务状态判断”。\n\
+            - 知识库上下文只能解释 L1-L5 规则、指标口径、字段含义和 SCM 语义；如果与 `current_tool_result_text`\
+            \ 冲突，永远以 `current_tool_result_text` 为准。\n\n## 二、硬性事实约束\n- 只能使用“当前工具返回”里的字段和值回答。\n\
             - 如果当前工具返回中有 `status`、`severity`、`summary`、`risk_events`、`top_categories`、`action_recommendations`，必须优先引用这些字段。\n\
             - 不得把 P0/P1 改写成 P2/P3。\n- 不得把 `StructuralImbalance`、`PerishabilityRisk`、`SKU_OVERSTOCK`、`CATEGORY_STRUCTURAL_RISK`\
             \ 等 `status` 或 `risk_type` 改写成其他含义。\n- 不得编造工具返回里没有的字段，例如“全局风险评分”“未触发P0/P1阈值”“无新增超储或呆滞SKU”“品类库存分布”。\n\
@@ -1368,11 +1407,11 @@ workflow:
       height: 115
       id: '1782180981712'
       position:
-        x: 2146.4410749827466
-        y: 846.8845721647151
+        x: 2809
+        y: 1380.9106280193237
       positionAbsolute:
-        x: 2146.4410749827466
-        y: 846.8845721647151
+        x: 2809
+        y: 1380.9106280193237
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -1567,11 +1606,11 @@ workflow:
       height: 78
       id: '1782202275549'
       position:
-        x: 1361.7976111494525
-        y: 1245.7331628303496
+        x: 1930.2622354190294
+        y: 1972.5931101665174
       positionAbsolute:
-        x: 1361.7976111494525
-        y: 1245.7331628303496
+        x: 1930.2622354190294
+        y: 1972.5931101665174
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -1773,11 +1812,11 @@ workflow:
       height: 50
       id: '1782192767661'
       position:
-        x: 1370.4380889195618
-        y: 1153.1680197952735
+        x: 1938.329317932345
+        y: 1840.16454832717
       positionAbsolute:
-        x: 1370.4380889195618
-        y: 1153.1680197952735
+        x: 1938.329317932345
+        y: 1840.16454832717
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -1950,11 +1989,11 @@ workflow:
       height: 50
       id: '1782192755858'
       position:
-        x: 1376.918447247144
-        y: 1049.3341113641698
+        x: 1943.3690020702315
+        y: 1703.4423372923766
       positionAbsolute:
-        x: 1376.918447247144
-        y: 1049.3341113641698
+        x: 1943.3690020702315
+        y: 1703.4423372923766
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -2149,11 +2188,11 @@ workflow:
       height: 78
       id: '1782192746098'
       position:
-        x: 1370.4380889195618
-        y: 918.1930584962895
+        x: 1959.8483388369154
+        y: 1540.866950855306
       positionAbsolute:
-        x: 1370.4380889195618
-        y: 918.1930584962895
+        x: 1959.8483388369154
+        y: 1540.866950855306
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -2250,11 +2289,11 @@ workflow:
       height: 78
       id: '1782192701092'
       position:
-        x: 1376.918447247144
-        y: 671.4407028180415
+        x: 1952.1384504314751
+        y: 1190.740518987208
       positionAbsolute:
-        x: 1376.918447247144
-        y: 671.4407028180415
+        x: 1952.1384504314751
+        y: 1190.740518987208
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -2351,11 +2390,11 @@ workflow:
       height: 78
       id: '1782192790565'
       position:
-        x: 1361.7976111494525
-        y: 1384.9578229507142
+        x: 1920.690423449742
+        y: 2152.918633975879
       positionAbsolute:
-        x: 1361.7976111494525
-        y: 1384.9578229507142
+        x: 1920.690423449742
+        y: 2152.918633975879
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -2392,7 +2431,8 @@ workflow:
           xHawk Params.level == L1 OR Classify xHawk Route.class_name == L1_GLOBAL       后面下一步接
           ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l1","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
           5：L2","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"条件：Extract
-          xHawk Params.level == L2 OR Classify xHawk Route.class_name == L2_CATEGORY","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"注意：L2
+          xHawk Params.level == L2 OR Classify xHawk ","type":"text","version":1},{"type":"linebreak","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"·未发布","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"预览","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"3","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"功能发布","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"Route.class_name
+          == L2_CATEGORY","type":"text","version":1}],"direction":null,"format":"","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"注意：L2
           缺品类已经在 CASE 1 拦截，所以这个分支是“有 category_id 的 L2”。接 ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l2","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
           6：L3","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"条件：Extract
           xHawk Params.level == L3  OR Classify xHawk Route.class_name == L3_SKU       后面下一步接
@@ -2419,60 +2459,16 @@ workflow:
       height: 604
       id: '1782181427042'
       position:
-        x: 869.39602578332
-        y: -193.7411578523198
+        x: 1560.1712315154718
+        y: 232.4818414292207
       positionAbsolute:
-        x: 869.39602578332
-        y: -193.7411578523198
+        x: 1560.1712315154718
+        y: 232.4818414292207
       selected: false
       sourcePosition: right
       targetPosition: left
       type: custom-note
       width: 449
-    - data:
-        answer: 'L1 工具调用完成。
-
-          {{#1782192701092.text#}}
-
-          '
-        selected: false
-        title: Debug L1 Answer
-        type: answer
-        variables: []
-      height: 102
-      id: '1782183699232'
-      position:
-        x: 342
-        y: 1406.399829497016
-      positionAbsolute:
-        x: 342
-        y: 1406.399829497016
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 241
-    - data:
-        answer: 'L2 工具调用完成。{{#1782192731068.text#}}
-
-          '
-        selected: false
-        title: Debug L2 Answer
-        type: answer
-        variables: []
-      height: 102
-      id: '1782185439522'
-      position:
-        x: 4.9825481443335775
-        y: 1646.723054445255
-      positionAbsolute:
-        x: 4.9825481443335775
-        y: 1646.723054445255
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 241
     - data:
         desc: 品类
         is_team_authorization: true
@@ -2596,90 +2592,11 @@ workflow:
       height: 78
       id: '1782192731068'
       position:
-        x: 1370.4380889195618
-        y: 797.0389111801306
+        x: 1959.8483388369154
+        y: 1412.8572751064958
       positionAbsolute:
-        x: 1370.4380889195618
-        y: 797.0389111801306
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 241
-    - data:
-        answer: L3工具调用完成{{#1782192746098.text#}}
-        desc: '
-
-          '
-        selected: false
-        title: Debug L3 Answer
-        type: answer
-        variables: []
-      height: 130
-      id: '1782194359083'
-      position:
-        x: 17.943264799497797
-        y: 1744.4783961866876
-      positionAbsolute:
-        x: 17.943264799497797
-        y: 1744.4783961866876
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 241
-    - data:
-        answer: L4工具调用成功。{{#1782192755858.text#}}
-        selected: false
-        title: Debug L4 Answer
-        type: answer
-        variables: []
-      height: 102
-      id: '1782194545496'
-      position:
-        x: 17.943264799497797
-        y: 1863.753379600538
-      positionAbsolute:
-        x: 17.943264799497797
-        y: 1863.753379600538
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 241
-    - data:
-        answer: L5调用成功{{#1782192767661.text#}}
-        selected: false
-        title: Debug L5 Answer
-        type: answer
-        variables: []
-      height: 102
-      id: '1782194794606'
-      position:
-        x: 208.03377574190665
-        y: 1669.892596600775
-      positionAbsolute:
-        x: 208.03377574190665
-        y: 1669.892596600775
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 241
-    - data:
-        answer: 正在进行仿真模拟，结果为：{{#1782202275549.text#}}
-        selected: false
-        title: Debug SIM Answer
-        type: answer
-        variables: []
-      height: 102
-      id: '1782201371690'
-      position:
-        x: 201.55341741432449
-        y: 1769.8080577847347
-      positionAbsolute:
-        x: 201.55341741432449
-        y: 1769.8080577847347
+        x: 1959.8483388369154
+        y: 1412.8572751064958
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -2705,11 +2622,11 @@ workflow:
       height: 210
       id: '1782203267157'
       position:
-        x: 2102.4197080170165
-        y: 520.4803583275822
+        x: 2809
+        y: 874.340029974634
       positionAbsolute:
-        x: 2102.4197080170165
-        y: 520.4803583275822
+        x: 2809
+        y: 874.340029974634
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -2888,30 +2805,11 @@ workflow:
       height: 78
       id: '1782203467364'
       position:
-        x: 1376.918447247144
-        y: 490.7339747757027
+        x: 1952.1384504314751
+        y: 917.8625980455931
       positionAbsolute:
-        x: 1376.918447247144
-        y: 490.7339747757027
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 241
-    - data:
-        answer: action完成：{{#1782203467364.text#}}
-        selected: false
-        title: Debug ACTION Answer
-        type: answer
-        variables: []
-      height: 102
-      id: '1782203638571'
-      position:
-        x: 1044
-        y: 2526.399829497016
-      positionAbsolute:
-        x: 1044
-        y: 2526.399829497016
+        x: 1952.1384504314751
+        y: 917.8625980455931
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -2926,11 +2824,11 @@ workflow:
       height: 101
       id: '1782206244941'
       position:
-        x: 2463.6797611149454
-        y: 950.8155387623675
+        x: 3150
+        y: 1407.0772946859904
       positionAbsolute:
-        x: 2463.6797611149454
-        y: 950.8155387623675
+        x: 3150
+        y: 1407.0772946859904
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -2968,11 +2866,11 @@ workflow:
       height: 162
       id: '1782206799341'
       position:
-        x: 1811.3625082930748
-        y: 1781.8112806955016
+        x: 2428
+        y: 1273.521739130435
       positionAbsolute:
-        x: 1811.3625082930748
-        y: 1781.8112806955016
+        x: 2428
+        y: 1273.521739130435
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -3017,11 +2915,11 @@ workflow:
       height: 160
       id: '1782208337306'
       position:
-        x: 1766
-        y: 773.9668638823688
+        x: 2419.1815931183132
+        y: 1498.0310365365592
       positionAbsolute:
-        x: 1766
-        y: 773.9668638823688
+        x: 2419.1815931183132
+        y: 1498.0310365365592
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -3058,11 +2956,11 @@ workflow:
       height: 134
       id: '1782265702667'
       position:
-        x: 1759.2595885744888
-        y: 979.814266758686
+        x: 2419.1815931183132
+        y: 1656.8981822490205
       positionAbsolute:
-        x: 1759.2595885744888
-        y: 979.814266758686
+        x: 2419.1815931183132
+        y: 1656.8981822490205
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -3099,11 +2997,11 @@ workflow:
       height: 134
       id: '1782265965012'
       position:
-        x: 1778.9607166551646
-        y: 1371.0922362357207
+        x: 2450.0536784243736
+        y: 2051.2075670153545
       positionAbsolute:
-        x: 1778.9607166551646
-        y: 1371.0922362357207
+        x: 2450.0536784243736
+        y: 2051.2075670153545
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -3140,11 +3038,11 @@ workflow:
       height: 134
       id: '1782266196925'
       position:
-        x: 1800.5619110804378
-        y: 1574.2916390230837
+        x: 2457.3946896056236
+        y: 2248.39222462173
       positionAbsolute:
-        x: 1800.5619110804378
-        y: 1574.2916390230837
+        x: 2457.3946896056236
+        y: 2248.39222462173
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -3208,11 +3106,11 @@ workflow:
       height: 288
       id: '1782266774000'
       position:
-        x: 1746
-        y: 146
+        x: 2398.6053103943764
+        y: 680.3036839455435
       positionAbsolute:
-        x: 1746
-        y: 146
+        x: 2398.6053103943764
+        y: 680.3036839455435
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -3248,11 +3146,11 @@ workflow:
       height: 162
       id: '1782267232007'
       position:
-        x: 1759.2595885744888
-        y: 500.19940278736294
+        x: 2419.1815931183132
+        y: 1022.7848062500232
       positionAbsolute:
-        x: 1759.2595885744888
-        y: 500.19940278736294
+        x: 2419.1815931183132
+        y: 1022.7848062500232
       selected: false
       sourcePosition: right
       targetPosition: left
@@ -3289,18 +3187,57 @@ workflow:
       height: 134
       id: '1782268886230'
       position:
-        x: 1766
-        y: 1174.3731917759396
+        x: 2440.0629949344793
+        y: 1833.5065571314592
       positionAbsolute:
-        x: 1766
-        y: 1174.3731917759396
+        x: 2440.0629949344793
+        y: 1833.5065571314592
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        code: "def main(knowledge_result: list) -> dict:\n    if not knowledge_result:\n\
+          \        return {\"knowledge_context_text\": \"\"}\n\n    chunks = []\n\n\
+          \    for idx, item in enumerate(knowledge_result[:5], start=1):\n      \
+          \  title = (item.get(\"title\") or \"\").strip()\n        content = (item.get(\"\
+          content\") or \"\").strip()\n        url = (item.get(\"url\") or \"\").strip()\n\
+          \n        parts = [f\"[{idx}]\"]\n        if title:\n            parts.append(f\"\
+          标题：{title}\")\n        if content:\n            parts.append(f\"内容：{content}\"\
+          )\n        if url:\n            parts.append(f\"来源：{url}\")\n\n        chunks.append(\"\
+          \\n\".join(parts))\n\n    return {\n        \"knowledge_context_text\":\
+          \ \"\\n\\n---\\n\\n\".join(chunks)\n    }"
+        code_language: python3
+        desc: 变量转换
+        outputs:
+          knowledge_context_text:
+            children: null
+            type: string
+        selected: false
+        title: Variable Assigner
+        type: code
+        variables:
+        - value_selector:
+          - '1782300000000'
+          - result
+          value_type: array[object]
+          variable: knowledge_result
+      height: 78
+      id: '1782712500054'
+      position:
+        x: 1029.7022682789946
+        y: 1242.572463768116
+      positionAbsolute:
+        x: 1029.7022682789946
+        y: 1242.572463768116
       selected: false
       sourcePosition: right
       targetPosition: left
       type: custom
       width: 241
     viewport:
-      x: -460.4917713208981
-      y: -323.4587507653348
-      zoom: 0.6299605403706594
+      x: 192.9208936328953
+      y: -25.251632067846003
+      zoom: 0.25
   rag_pipeline_variables: []

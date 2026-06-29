@@ -1,5 +1,4 @@
 services:
-
   # PostgreSQL 数据库
   postgres:
     image: postgres:16-alpine
@@ -36,6 +35,30 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    networks:
+      - xhwak-network
+
+  # Text Embedding Inference: bge-m3 embedding 模型
+  tei-bge-m3:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    container_name: xhwak-tei-bge-m3
+    ports:
+      - "8081:80"
+    volumes:
+      - ../../model/bge-m3:/models/bge-m3:ro
+    command: --model-id /models/bge-m3
+    networks:
+      - xhwak-network
+
+  # Text Embedding Inference: bge-reranker-large rerank 模型
+  tei-bge-reranker-large:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    container_name: xhwak-tei-bge-reranker-large
+    ports:
+      - "8082:80"
+    volumes:
+      - ../../model/bge-reranker-large:/models/bge-reranker-large:ro
+    command: --model-id /models/bge-reranker-large
     networks:
       - xhwak-network
 
