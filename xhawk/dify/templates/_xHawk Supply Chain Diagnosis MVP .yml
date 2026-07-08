@@ -1,7 +1,5 @@
 app:
-  description: 'xHawk 供应链经营会诊断 Chatflow，基于 FastAPI mock tools 演示 L1-L5 诊断、仿真和动作提交。
-
-    '
+  description: xHawk 供应链诊断 Chatflow，调用 FastAPI L1-L5、仿真、动作提交和 calc 确定性计算工具。
   icon: 🤖
   icon_background: '#FFEAD5'
   icon_type: emoji
@@ -409,11 +407,11 @@ workflow:
         isInLoop: false
         sourceType: if-else
         targetType: tool
-      id: 1782179175422-false-1782192790565-target
+      id: 1782179175422-false-1782192701092-target
       selected: false
       source: '1782179175422'
       sourceHandle: 'false'
-      target: '1782192790565'
+      target: '1782192701092'
       targetHandle: target
       type: custom
       zIndex: 0
@@ -669,18 +667,6 @@ workflow:
       type: custom
       zIndex: 0
     - data:
-        isInLoop: false
-        sourceType: tool
-        targetType: assigner
-      id: 1782192790565-source-1782206799341-target
-      selected: false
-      source: '1782192790565'
-      sourceHandle: source
-      target: '1782206799341'
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
         isInIteration: false
         isInLoop: false
         sourceType: knowledge-retrieval
@@ -701,6 +687,209 @@ workflow:
       source: '1782712500054'
       sourceHandle: source
       target: '1782300000001'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: assigner
+      id: 1783000000101-source-1783000000201-target
+      selected: false
+      source: '1783000000101'
+      sourceHandle: source
+      target: '1783000000201'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: assigner
+        targetType: llm
+      id: 1783000000201-source-1782180981712-target
+      selected: false
+      source: '1783000000201'
+      sourceHandle: source
+      target: '1782180981712'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: assigner
+      id: 1783000000102-source-1783000000202-target
+      selected: false
+      source: '1783000000102'
+      sourceHandle: source
+      target: '1783000000202'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: assigner
+        targetType: llm
+      id: 1783000000202-source-1782180981712-target
+      selected: false
+      source: '1783000000202'
+      sourceHandle: source
+      target: '1782180981712'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: assigner
+      id: 1783000000103-source-1783000000203-target
+      selected: false
+      source: '1783000000103'
+      sourceHandle: source
+      target: '1783000000203'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: assigner
+        targetType: llm
+      id: 1783000000203-source-1782180981712-target
+      selected: false
+      source: '1783000000203'
+      sourceHandle: source
+      target: '1782180981712'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: assigner
+      id: 1783000000104-source-1783000000204-target
+      selected: false
+      source: '1783000000104'
+      sourceHandle: source
+      target: '1783000000204'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: assigner
+        targetType: llm
+      id: 1783000000204-source-1782180981712-target
+      selected: false
+      source: '1783000000204'
+      sourceHandle: source
+      target: '1782180981712'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: assigner
+      id: 1783000000105-source-1783000000205-target
+      selected: false
+      source: '1783000000105'
+      sourceHandle: source
+      target: '1783000000205'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInLoop: false
+        sourceType: assigner
+        targetType: llm
+      id: 1783000000205-source-1782180981712-target
+      selected: false
+      source: '1783000000205'
+      sourceHandle: source
+      target: '1782180981712'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: if-else
+      id: 1782179175422-1783000000001-1783000000004-target
+      selected: false
+      source: '1782179175422'
+      sourceHandle: '1783000000001'
+      target: '1783000000004'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: tool
+      id: 1783000000004-1783000000111-1783000000101-target
+      selected: false
+      source: '1783000000004'
+      sourceHandle: '1783000000111'
+      target: '1783000000101'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: tool
+      id: 1783000000004-1783000000113-1783000000102-target
+      selected: false
+      source: '1783000000004'
+      sourceHandle: '1783000000113'
+      target: '1783000000102'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: tool
+      id: 1783000000004-1783000000115-1783000000103-target
+      selected: false
+      source: '1783000000004'
+      sourceHandle: '1783000000115'
+      target: '1783000000103'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: tool
+      id: 1783000000004-false-1783000000104-target
+      selected: false
+      source: '1783000000004'
+      sourceHandle: 'false'
+      target: '1783000000104'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: tool
+      id: 1783000000004-1783000000117-1783000000105-target
+      selected: false
+      source: '1783000000004'
+      sourceHandle: '1783000000117'
+      target: '1783000000105'
       targetHandle: target
       type: custom
       zIndex: 0
@@ -725,97 +914,77 @@ workflow:
       width: 242
     - data:
         desc: 提取xhawk参数
-        instruction: '从用户输入中抽取 xHawk 供应链诊断参数。
-
+        instruction: |
+          从用户输入中抽取 xHawk 供应链诊断参数。
 
           路由优先级规则：
-
-          - 只要用户输入包含“批次”“效期”“FEFO”“临期”“保质期”“到期”“清仓”“促销清仓”任一词，必须输出 level=L5。
-
-          - 即使同一句同时包含“调拨”“跨仓”“补位”，只要包含“批次/效期/临期/FEFO/保质期/到期”，仍优先输出 level=L5。
-
-          - 只有在不包含任何批次效期词时，调拨、跨仓、仓间平衡、补货、补位 -> level=L4。
-
+          - 最高优先级：如果用户是在问一个指定对象的确定性计算结果，必须输出 level=CALC，不要输出 L4/L5/SIM。
+          - CALC 触发词包括：净收益、收益、成本、库存金额、库存价值、金额、周转天数、DII、售完概率、FEFO合规、是否合规、怎么算、计算、多少。
+          - “调拨 + 数量 + 净收益/收益/成本/金额/多少” 是 calc_transfer_net_benefit，即使包含“调拨/跨仓/补位”，也必须输出 level=CALC。
+          - 示例：“水蜜桃调拨 100 个净收益是多少？” -> level=CALC, calc_type=transfer_net_benefit, sku_id=MAT-FR-005, sku_ids=["MAT-FR-005"], quantity=100。
+          - “水蜜桃库存金额/库存价值是多少” -> level=CALC, calc_type=inventory_amount。
+          - “水蜜桃周转天数/DII 是多少” -> level=CALC, calc_type=turnover。
+          - “水蜜桃售完概率是多少” -> level=CALC, calc_type=sell_through_probability。
+          - “FEFO 是否合规/FEFO 合规吗” -> level=CALC, calc_type=fefo_compliance。
+          - 如果用户是在问“是否需要调拨、哪个仓补位、给我调拨方案、仓间平衡建议”，且没有净收益/成本/金额/指定数量计算意图，才输出 level=L4。
+          - 如果用户是在问批次、效期、临期、保质期、到期、清仓、促销清仓等诊断穿透，且不是 FEFO 合规或售完概率计算，输出 level=L5。
+          - 如果用户包含“如果”“不处理”“N 天后”“方案对比”“沙箱”“仿真”“模拟”“what-if”，且是在比较方案或未来影响，输出 level=SIM。
 
           意图映射规则：
-
           - 全局、总体、经营会、库存异常 -> level=L1。
-
           - 品类、肉类、水果、蔬菜 -> level=L2。
-
           - SKU、物料、单品风险 -> level=L3。
-
-          - 调拨、跨仓、仓间平衡、补货、补位 -> level=L4。
-
-          - 批次、效期、FEFO、临期、保质期、到期、促销清仓 -> level=L5。
-
+          - 调拨、跨仓、仓间平衡、补货、补位、调拨方案 -> level=L4。
+          - 批次、效期、临期、保质期、到期、促销清仓 -> level=L5。
+          - 净收益、库存金额、周转天数、DII、售完概率、FEFO合规、计算、怎么算、多少 -> level=CALC。
           - 如果、不处理、N 天后、方案对比、沙箱、仿真、模拟 -> level=SIM。
-
           - 提交、审批、执行、确认动作 -> level=ACTION。
-
           - 为什么、解释、证据链、上一轮结果 -> level=EXPLAIN。
 
+          calc_type 映射规则：
+          - 库存金额、库存价值、存货金额 -> calc_type=inventory_amount。
+          - 调拨净收益、净收益、调拨收益、调拨成本、调拨 100 个收益 -> calc_type=transfer_net_benefit。
+          - FEFO 合规、FEFO 是否合规 -> calc_type=fefo_compliance。
+          - 周转天数、目标周转、DII -> calc_type=turnover。
+          - 售完概率、卖完概率、sell-through -> calc_type=sell_through_probability。
+          - 只有 level=CALC 时才需要输出 calc_type；无法判断具体 calc_type 时，优先输出 turnover。
 
           规则补强：
-
-          - 只要用户输入包含“如果”“不处理”“不管”“7天后”“N天后”“方案对比”“对比方案”“沙箱”“仿真”“模拟”“what-if”，必须输出
-          level=SIM。
-
           - 如果用户说“7天后”，horizon_days 输出 7。
-
           - 如果用户没有明确 scenario_type，输出 "combined"。
-
+          - quantity 只能从用户原文中的明确数字抽取；例如“100 个”输出 quantity=100。
+          - calc 工具需要同时输出 sku_ids 数组和 sku_id 字符串；如果 sku_ids 只有一个值，sku_id 等于该值。
 
           实体映射：
-
           - 肉类 -> category_id=CAT-MEAT。
-
           - 水果 -> category_id=CAT-FRUIT。
-
           - 蔬菜 -> category_id=CAT-VEG。
-
-          - 水蜜桃、桃、蜜桃 -> sku_ids=["MAT-FR-005"]。
-
-          - 如果用户提到水蜜桃、桃、蜜桃，同时未提供 SKU ID，必须输出 sku_ids=["MAT-FR-005"]。
-
+          - 水蜜桃、桃、蜜桃 -> sku_ids=["MAT-FR-005"], sku_id=MAT-FR-005。
+          - 如果用户提到水蜜桃、桃、蜜桃，同时未提供 SKU ID，必须输出 sku_ids=["MAT-FR-005"]，并在 calc 问题中输出 sku_id=MAT-FR-005。
 
           默认值：
-
           - warehouse_scope 默认为 []。
-
           - sku_ids 默认为 []。
-
           - action_ids 默认为 []。
-
           - scenario_type 默认为 "combined"。
-
           - horizon_days 默认为 7。
-
           - discount 默认为 0.7。
 
-
           不要编造品类 ID、SKU ID、仓库 ID、动作 ID、数量、金额或批次 ID。
-
           数组字段必须输出合法 JSON 数组，不要输出逗号分隔字符串。
 
-
           输出格式硬性要求：
-
           - 所有 String 字段不能输出 null。
-
           - 如果没有 category_id，输出空字符串 ""，不要输出 null。
-
           - 如果没有 level，输出空字符串 ""，不要输出 null。
-
+          - 如果没有 calc_type，输出空字符串 ""，不要输出 null。
+          - 如果没有 sku_id，输出空字符串 ""，不要输出 null。
+          - 如果没有 batch_id，输出空字符串 ""，不要输出 null。
           - scenario_type 默认输出 "combined"。
-
           - 所有数组字段不能输出 null，必须输出 [] 或合法数组。
-
           - sku_ids、warehouse_scope、action_ids 没有值时输出 []。
-
           - horizon_days 没有值时输出 7。
-
-          - discount 没有值时输出 0.7。'
+          - discount 没有值时输出 0.7。
         model:
           completion_params:
             temperature: 0.7
@@ -823,7 +992,7 @@ workflow:
           name: deepseek-chat
           provider: langgenius/deepseek/deepseek
         parameters:
-        - description: L1/L2/L3/L4/L5/SIM/ACTI0N/EXPLAIN
+        - description: L1/L2/L3/L4/L5/SIM/ACTION/EXPLAIN/CALC
           name: level
           required: false
           type: string
@@ -831,7 +1000,7 @@ workflow:
           name: category_id
           required: false
           type: string
-        - description: SKU ID list, e.g. ["MAT-FR-005"]，KU过滤条件。水蜜桃演示使用["MAT-FR-005"]。
+        - description: SKU ID list, e.g. ["MAT-FR-005"]. 水蜜桃演示使用 ["MAT-FR-005"]。
           name: sku_ids
           required: false
           type: array[string]
@@ -851,11 +1020,26 @@ workflow:
           name: discount
           required: false
           type: number
-        - description: ' 场景类型：no_action / transfer / promotion / stop_po / parameter_adjustment
-            / combined'
+        - description: ' 场景类型：no_action / transfer / promotion / stop_po / parameter_adjustment / combined'
           name: scenario_type
           required: false
           type: string
+        - description: 'calc tool type: inventory_amount / transfer_net_benefit / fefo_compliance / turnover / sell_through_probability'
+          name: calc_type
+          required: false
+          type: string
+        - description: Primary SKU ID for calc tools, e.g. MAT-FR-005.
+          name: sku_id
+          required: false
+          type: string
+        - description: Batch ID for FEFO or sell-through calculation.
+          name: batch_id
+          required: false
+          type: string
+        - description: Quantity for deterministic calc tools, e.g. 100 in “调拨 100 个”.
+          name: quantity
+          required: false
+          type: number
         query:
         - sys
         - query
@@ -880,6 +1064,11 @@ workflow:
       width: 241
     - data:
         classes:
+        - id: '1783000000000'
+          label: CALC
+          name: |
+            确定性计算类问题：库存金额、调拨净收益、周转天数、DII、售完概率、FEFO合规等。
+            示例：水蜜桃调拨 100 个净收益是多少？水蜜桃库存金额是多少？水蜜桃周转天数是多少？这个批次 FEFO 合规吗？
         - id: '1'
           label: L1_GLOBAL
           name: '全局库存诊断、经营会总览、总体异常判断、整体风险盘点。
@@ -935,27 +1124,22 @@ workflow:
 
             '
         desc: 路由分类
-        instruction: '将用户输入分类到唯一的 xHawk 路由。
-
+        instruction: |
+          将用户输入分类到唯一的 xHawk 路由。
 
           优先级规则：
+          1. 明确提交、确认执行、审批通过、同意执行 -> ACTION_SUBMIT。
+          2. 包含“如果”“不处理”“N天后”“方案对比”“模拟”“仿真”“what-if”，且是在比较方案或未来影响 -> SIMULATION。
+          3. 问指定对象的确定性计算结果 -> CALC。触发词包括“净收益、收益、成本、库存金额、金额、周转天数、DII、售完概率、FEFO合规、是否合规、怎么算、计算、多少”。
+          4. 特别注意：“调拨 + 数量 + 净收益/收益/成本/金额/多少”必须选择 CALC，不要选择 L4_TRANSFER。示例：“水蜜桃调拨 100 个净收益是多少？” -> CALC。
+          5. 批次、效期、临期、保质期、到期、促销清仓等诊断穿透 -> L5_BATCH；但“FEFO合规吗/售完概率是多少”属于 CALC。
+          6. 调拨、跨仓、补位、仓间平衡、调拨方案或库存转移建议 -> L4_TRANSFER；但不包括已经被 CALC 命中的净收益/成本/指定数量计算。
+          7. SKU、物料、单品风险 -> L3_SKU。
+          8. 品类、肉类、水果、蔬菜等品类结构下钻 -> L2_CATEGORY。
+          9. 解释上一轮结果、为什么、证据链，且没有新的品类/SKU/批次/仿真/动作/计算意图 -> EXPLAIN_FOLLOWUP。
+          10. 无法判断时才选择 L1_GLOBAL。
 
-          1. 包含“批次”“效期”“FEFO”“临期”“保质期”“到期”“清仓”“促销清仓” -> 必须选择 L5_BATCH。
-
-          2. 如果同时包含“调拨”和“批次/效期/临期”，仍选择 L5_BATCH。
-
-          3. 只有不包含批次效期词时，调拨、跨仓、补位、仓间平衡 -> L4_TRANSFER。
-
-          4. 包含“如果”“不处理”“N天后”“方案对比”“模拟”“仿真” -> SIMULATION。
-
-          5. 包含“确认提交”“确认执行”“审批通过”“同意” -> ACTION_SUBMIT。
-
-          6. 如果用户是在追问上一轮“为什么”“证据链”，且没有新的品类/SKU/批次/仿真/动作意图，选择 EXPLAIN_FOLLOWUP。
-
-          7. 无法判断时才选择 L1_GLOBAL。
-
-
-          优先依据明确的业务词，而不是泛泛的问题措辞。'
+          优先依据明确的业务词和用户要的输出类型，而不是泛泛的问题措辞。
         model:
           completion_params:
             temperature: 0.2
@@ -986,8 +1170,7 @@ workflow:
     - data:
         dataset_ids:
         - ovh/v9PWMSx4+08RpU9UIBEqatTTkrlQ3miaoUM6z+q94TmsWQGFxffOBA6E8XOX
-        desc: 解释性知识库：xHawk MVP Explainability。导入后请在 Dify UI 中绑定该 Knowledge Base；检索结果只用于解释规则、指标和
-          SCM 字段，不覆盖工具返回事实。
+        desc: 解释性知识库：xHawk MVP Explainability。导入后请在 Dify UI 中绑定该 Knowledge Base；检索结果只用于解释规则、指标和 SCM 字段，不覆盖工具返回事实。
         metadata_filtering_mode: disabled
         multiple_retrieval_config:
           reranking_enable: true
@@ -1060,10 +1243,9 @@ workflow:
         height: 160
         selected: false
         showAuthor: true
-        text: '{"root":{"children":[{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"Knowledge
-          Retrieval 已启用：Classifier -> Knowledge Retrieval -> Assign Knowledge Context
-          -> Router。知识库 xHawk MVP Explainability 只解释 L1-L5 规则、指标口径和 SCM 字段语义，不覆盖 FastAPI
-          工具返回事实。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""}],"direction":null,"format":"","indent":0,"type":"root","version":1}}'
+        text: '{"root":{"children":[{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"Knowledge Retrieval
+          已启用：Classifier -> Knowledge Retrieval -> Assign Knowledge Context -> Router。知识库 xHawk MVP Explainability 只解释 L1-L5
+          规则、指标口径和 SCM 字段语义，不覆盖 FastAPI 工具返回事实。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""}],"direction":null,"format":"","indent":0,"type":"root","version":1}}'
         theme: blue
         title: Knowledge Retrieval enabled
         type: ''
@@ -1130,6 +1312,24 @@ workflow:
             - level
           id: 6e853d73-faaf-4fdb-96e7-ff1612793a57
           logical_operator: and
+        - case_id: '1783000000001'
+          conditions:
+          - comparison_operator: is
+            id: '1783000000002'
+            value: CALC
+            varType: string
+            variable_selector:
+            - '1782119503099'
+            - level
+          - comparison_operator: is
+            id: '1783000000003'
+            value: CALC
+            varType: string
+            variable_selector:
+            - '1782121239504'
+            - class_label
+          id: '1783000000001'
+          logical_operator: or
         - case_id: 0b6ac538-097f-4aa4-b063-deacc5962226
           conditions:
           - comparison_operator: is
@@ -1177,7 +1377,7 @@ workflow:
             - level
           - comparison_operator: is
             id: 254b0975-aa7f-4a21-b7ea-15595a7bae9d
-            value: ' L3_SKU'
+            value: L3_SKU
             varType: string
             variable_selector:
             - '1782121239504'
@@ -1219,7 +1419,7 @@ workflow:
             - '1782121239504'
             - class_label
           id: c5d3a83e-d765-4c11-80fa-37f113a36ca5
-          logical_operator: and
+          logical_operator: or
         - case_id: b4693314-18d8-4c56-aaf9-fd605ceee3da
           conditions:
           - comparison_operator: is
@@ -1249,7 +1449,7 @@ workflow:
             - level
           - comparison_operator: is
             id: 8f6a70a3-f910-487d-a662-70d25413b77e
-            value: EXPLAIN FOLLOWUP
+            value: EXPLAIN_FOLLOWUP
             varType: string
             variable_selector:
             - '1782121239504'
@@ -1306,63 +1506,45 @@ workflow:
         prompt_template:
         - id: 47c5bdfc-60c1-4e6c-a477-029281a04d88
           role: system
-          text: "你是 xHawk 供应链智能运营决策中枢，面向经营会和供应链负责人。\n\n## 一、当前工具边界\n- “当前工具返回”只指本轮最近一次工具调用返回的字段和值，包括当前工具返回中的\
-            \ `text`、`json`、`files` 等内容。\n- 回答必须以“当前工具返回”为唯一事实来源。\n- 不得使用聊天历史、上一轮工具结果、上层诊断结果、示例文本、用户问题中的暗示，来补充当前工具没有返回的事实。\n\
-            - 如果需要引用上层或上一轮上下文，必须满足以下条件之一：\n  - 当前工具返回中明确包含该上层字段；\n  - 当前输入中明确提供了 `upstream_context`、`previous_tool_result`、`conversation_context`\
-            \ 等上下文字段。\n- 如果当前工具返回没有这些上下文字段，不得引用上一轮 L1/L2/L3/L4/L5 的状态、批次、SKU、仓库、动作建议或审批字段。\n\
-            - 如果当前工具返回为空且知识库没有命中解释材料，必须回答：“当前没有可用工具结果，无法给出事实判断”。\n- 如果当前工具返回为空但知识库命中字段、规则或指标解释，只能回答概念解释，并明确“这不是当前业务状态判断”。\n\
-            - 知识库上下文只能解释 L1-L5 规则、指标口径、字段含义和 SCM 语义；如果与 `current_tool_result_text`\
-            \ 冲突，永远以 `current_tool_result_text` 为准。\n\n## 二、硬性事实约束\n- 只能使用“当前工具返回”里的字段和值回答。\n\
-            - 如果当前工具返回中有 `status`、`severity`、`summary`、`risk_events`、`top_categories`、`action_recommendations`，必须优先引用这些字段。\n\
+          text: "你是 xHawk 供应链智能运营决策中枢，面向经营会和供应链负责人。\n\n## 一、当前工具边界\n- “当前工具返回”只指本轮最近一次工具调用返回的字段和值，包括当前工具返回中的 `text`、`json`、`files`\
+            \ 等内容。\n- 回答必须以“当前工具返回”为唯一事实来源。\n- 不得使用聊天历史、上一轮工具结果、上层诊断结果、示例文本、用户问题中的暗示，来补充当前工具没有返回的事实。\n- 如果需要引用上层或上一轮上下文，必须满足以下条件之一：\n\
+            \  - 当前工具返回中明确包含该上层字段；\n  - 当前输入中明确提供了 `upstream_context`、`previous_tool_result`、`conversation_context` 等上下文字段。\n\
+            - 如果当前工具返回没有这些上下文字段，不得引用上一轮 L1/L2/L3/L4/L5 的状态、批次、SKU、仓库、动作建议或审批字段。\n- 如果当前工具返回为空且知识库没有命中解释材料，必须回答：“当前没有可用工具结果，无法给出事实判断”。\n\
+            - 如果当前工具返回为空但知识库命中字段、规则或指标解释，只能回答概念解释，并明确“这不是当前业务状态判断”。\n- 知识库上下文只能解释 L1-L5 规则、指标口径、字段含义和 SCM 语义；如果与 `current_tool_result_text`\
+            \ 冲突，永远以 `current_tool_result_text` 为准。\n\n## 二、硬性事实约束\n- 只能使用“当前工具返回”里的字段和值回答。\n- 如果当前工具返回中有 `status`、`severity`、`summary`、`risk_events`、`top_categories`、`action_recommendations`，必须优先引用这些字段。\n\
             - 不得把 P0/P1 改写成 P2/P3。\n- 不得把 `StructuralImbalance`、`PerishabilityRisk`、`SKU_OVERSTOCK`、`CATEGORY_STRUCTURAL_RISK`\
-            \ 等 `status` 或 `risk_type` 改写成其他含义。\n- 不得编造工具返回里没有的字段，例如“全局风险评分”“未触发P0/P1阈值”“无新增超储或呆滞SKU”“品类库存分布”。\n\
-            - 不得自行判断“低风险”“中风险”“高风险”，除非当前工具返回中明确有对应字段。\n- 如果当前工具返回中有字段值为“高”“中”“低”，可以原样引用，但必须标明这是工具返回字段值，例如：`风险（方案风险标签）=高`，不得写成模型自行判断的“当前为低风险”。\n\
-            - 不得编造库存、金额、SKU、仓库、批次、PO、预测、DII、净收益、售完概率、超储金额。\n- 数值必须原样引用工具返回，不要心算改写、不要自行换算单位、不要自行计算占比。\n\
-            - 不要给数值额外补充工具没有明确返回的单位。若工具字段或文本明确带有单位，可以引用该单位；否则保持字段名和值原样。\n\n## 三、字段解释约束\n\
-            - 回答必须优先引用工具返回的字段名和值，例如 `dii=1099.22`、`severity=P0`、`risk_type=SKU_OVERSTOCK`。\n\
-            - 为了便于经营会阅读，可以在字段名后用括号补充简短中文解释，例如：`dii（库存失衡指数）=1099.22`、`severity（风险等级）=P0`。\n\
-            - 字段解释只能用于帮助理解字段含义，不得替代、改写或新增工具返回事实。\n- 字段解释不得引入工具未返回的新指标、新结论或新阈值。例如不能写“全局风险评分”“未触发P0/P1阈值”“低风险”“健康库存”等。\n\
-            - 字段解释必须保持中性。例如可以写 `overstock_value（超储金额）`，但不能写 `overstock_value（已确认会报废金额）`，除非工具明确返回该含义。\n\
-            - 对 `status`、`risk_type` 等枚举值，必须保留原始英文枚举值，可在后面括号解释业务含义。例如：`status=StructuralImbalance（结构性失衡）`、`risk_type=SKU_OVERSTOCK（SKU超储）`。\n\
-            - 对 `dii`、`turnover_days`、`target_days`、`overstock_value`、`longtail_backlog_value`、`perishable_scope`\
-            \ 等字段，可以加括号解释字段含义，但不得自行解释计算口径或判断阈值，除非工具返回中明确提供。\n- 如果不确定某字段的业务含义，只引用字段名和值，不要加括号解释。\n\
-            \n## 四、跨层级引用约束\n- 回答必须以“当前层级工具返回”为主，不得把上层或下层的 `status`、`severity`、`risk_type`\
-            \ 直接当作当前层级结论。\n- 只有当当前工具返回或当前输入显式提供了上层上下文时，才可以引用上层内容。\n- 引用上层内容时，必须明确说明来源，例如“上层品类状态为\
-            \ `PerishabilityRisk（易腐风险）`”或“来自上一轮 L5 批次效期穿透结果”。\n- 如果当前工具返回没有上层上下文，不得主动补充“上层品类”“上一轮\
-            \ L5”“最近一次诊断结果”等内容。\n- L3 SKU 层如果当前工具返回的 `risk_type` 是 `SKU_OVERSTOCK`，则风险类型必须写为\
-            \ `SKU_OVERSTOCK`；不得把上层品类的 `PerishabilityRisk` 写成该 SKU 当前工具返回的 `risk_type`。\n\
-            - 涉及“潜在损耗、过期报废、批次效期”等判断时，只有当前工具返回明确包含批次、效期、易腐、短保字段，或当前输入明确提供上层 `perishable_scope/status`\
-            \ 时，才可作为潜在风险描述；否则必须提示需下钻至 L5 确认。\n- 不得把“建议下钻确认”的内容写成已经确认的事实。\n\n## 五、层级约束\n\
-            - L1 只做全局和品类总览。\n- L2 只做品类结构诊断。\n- L3 输出 SKU 风险。\n- L4 输出仓间动作建议。\n- L5\
-            \ 做批次效期穿透。\n- SIM 只解释方案模拟结果。\n- ACTION 只解释提交回执。\n- 涉及调拨、停采、促销、采购参数变更、ERP/WMS\
-            \ 指令，必须要求人工确认。\n\n## 六、SIM 层专用约束\n当当前工具返回为 SIM 仿真结果时，必须遵守：\n- 只解释当前 SIM\
-            \ 工具返回的字段，例如：\n  - `simulation_id`\n  - `snapshot_id`\n  - `scenario_type`\n\
-            \  - `recommendation`\n  - `comparison_table`\n  - `result_json`\n  -\
-            \ `write_back_target`\n  - `status`\n- 不得主动引用 L1/L2/L3/L4/L5 的结果，除非当前\
-            \ SIM 工具返回或当前输入显式提供这些上下文字段。\n- 如果当前 SIM 工具没有返回 `severity`、`risk_type`、`risk_events`，不得编造这些字段。\n\
-            - 如果当前 SIM 工具没有返回 `action_recommendations`，不得写“引用 action_recommendations”。\n\
-            - 如果当前 SIM 工具没有返回 `requires_human_approval`，不得写“工具返回 requires_human_approval=true”。\n\
-            - 如果当前 SIM 工具没有返回 `next_steps` 或 `suggested_next_step`，必须明确说明：“当前 SIM\
-            \ 工具未返回 `next_steps` 或 `suggested_next_step`。”\n- `comparison_table` 中的“风险=高/中/低”可以引用，但必须写成工具字段，例如：`风险（方案风险标签）=高`，不得扩展为模型自行判断的“整体低风险”。\n\
-            - SIM 层的建议动作只能基于 `recommendation` 或 `comparison_table`，不能补充批次、仓库、SKU、促销任务、调拨动作等当前\
-            \ SIM 工具未返回的细节。\n- 如果涉及促销、调拨、清仓等执行动作，可以根据系统层级约束提示“需要人工确认后执行”，但不得声称这是工具返回的\
+            \ 等 `status` 或 `risk_type` 改写成其他含义。\n- 不得编造工具返回里没有的字段，例如“全局风险评分”“未触发P0/P1阈值”“无新增超储或呆滞SKU”“品类库存分布”。\n- 不得自行判断“低风险”“中风险”“高风险”，除非当前工具返回中明确有对应字段。\n\
+            - 如果当前工具返回中有字段值为“高”“中”“低”，可以原样引用，但必须标明这是工具返回字段值，例如：`风险（方案风险标签）=高`，不得写成模型自行判断的“当前为低风险”。\n- 不得编造库存、金额、SKU、仓库、批次、PO、预测、DII、净收益、售完概率、超储金额。\n\
+            - 数值必须原样引用工具返回，不要心算改写、不要自行换算单位、不要自行计算占比。\n- 不要给数值额外补充工具没有明确返回的单位。若工具字段或文本明确带有单位，可以引用该单位；否则保持字段名和值原样。\n\n## 三、字段解释约束\n\
+            - 回答必须优先引用工具返回的字段名和值，例如 `dii=1099.22`、`severity=P0`、`risk_type=SKU_OVERSTOCK`。\n- 为了便于经营会阅读，可以在字段名后用括号补充简短中文解释，例如：`dii（库存失衡指数）=1099.22`、`severity（风险等级）=P0`。\n\
+            - 字段解释只能用于帮助理解字段含义，不得替代、改写或新增工具返回事实。\n- 字段解释不得引入工具未返回的新指标、新结论或新阈值。例如不能写“全局风险评分”“未触发P0/P1阈值”“低风险”“健康库存”等。\n- 字段解释必须保持中性。例如可以写\
+            \ `overstock_value（超储金额）`，但不能写 `overstock_value（已确认会报废金额）`，除非工具明确返回该含义。\n- 对 `status`、`risk_type` 等枚举值，必须保留原始英文枚举值，可在后面括号解释业务含义。例如：`status=StructuralImbalance（结构性失衡）`、`risk_type=SKU_OVERSTOCK（SKU超储）`。\n\
+            - 对 `dii`、`turnover_days`、`target_days`、`overstock_value`、`longtail_backlog_value`、`perishable_scope` 等字段，可以加括号解释字段含义，但不得自行解释计算口径或判断阈值，除非工具返回中明确提供。\n\
+            - 如果不确定某字段的业务含义，只引用字段名和值，不要加括号解释。\n\n## 四、跨层级引用约束\n- 回答必须以“当前层级工具返回”为主，不得把上层或下层的 `status`、`severity`、`risk_type`\
+            \ 直接当作当前层级结论。\n- 只有当当前工具返回或当前输入显式提供了上层上下文时，才可以引用上层内容。\n- 引用上层内容时，必须明确说明来源，例如“上层品类状态为 `PerishabilityRisk（易腐风险）`”或“来自上一轮\
+            \ L5 批次效期穿透结果”。\n- 如果当前工具返回没有上层上下文，不得主动补充“上层品类”“上一轮 L5”“最近一次诊断结果”等内容。\n- L3 SKU 层如果当前工具返回的 `risk_type` 是 `SKU_OVERSTOCK`，则风险类型必须写为\
+            \ `SKU_OVERSTOCK`；不得把上层品类的 `PerishabilityRisk` 写成该 SKU 当前工具返回的 `risk_type`。\n- 涉及“潜在损耗、过期报废、批次效期”等判断时，只有当前工具返回明确包含批次、效期、易腐、短保字段，或当前输入明确提供上层\
+            \ `perishable_scope/status` 时，才可作为潜在风险描述；否则必须提示需下钻至 L5 确认。\n- 不得把“建议下钻确认”的内容写成已经确认的事实。\n\n## 五、层级约束\n- L1 只做全局和品类总览。\n\
+            - L2 只做品类结构诊断。\n- L3 输出 SKU 风险。\n- L4 输出仓间动作建议。\n- L5 做批次效期穿透。\n- SIM 只解释方案模拟结果。\n- ACTION 只解释提交回执。\n- 涉及调拨、停采、促销、采购参数变更、ERP/WMS\
+            \ 指令，必须要求人工确认。\n\n## 六、SIM 层专用约束\n当当前工具返回为 SIM 仿真结果时，必须遵守：\n- 只解释当前 SIM 工具返回的字段，例如：\n  - `simulation_id`\n  -\
+            \ `snapshot_id`\n  - `scenario_type`\n  - `recommendation`\n  - `comparison_table`\n  - `result_json`\n  - `write_back_target`\n\
+            \  - `status`\n- 不得主动引用 L1/L2/L3/L4/L5 的结果，除非当前 SIM 工具返回或当前输入显式提供这些上下文字段。\n- 如果当前 SIM 工具没有返回 `severity`、`risk_type`、`risk_events`，不得编造这些字段。\n\
+            - 如果当前 SIM 工具没有返回 `action_recommendations`，不得写“引用 action_recommendations”。\n- 如果当前 SIM 工具没有返回 `requires_human_approval`，不得写“工具返回\
+            \ requires_human_approval=true”。\n- 如果当前 SIM 工具没有返回 `next_steps` 或 `suggested_next_step`，必须明确说明：“当前 SIM 工具未返回\
+            \ `next_steps` 或 `suggested_next_step`。”\n- `comparison_table` 中的“风险=高/中/低”可以引用，但必须写成工具字段，例如：`风险（方案风险标签）=高`，不得扩展为模型自行判断的“整体低风险”。\n\
+            - SIM 层的建议动作只能基于 `recommendation` 或 `comparison_table`，不能补充批次、仓库、SKU、促销任务、调拨动作等当前 SIM 工具未返回的细节。\n- 如果涉及促销、调拨、清仓等执行动作，可以根据系统层级约束提示“需要人工确认后执行”，但不得声称这是工具返回的\
             \ `requires_human_approval=true`，除非当前工具明确返回该字段。\n- 如果当前 SIM 结果的 `status=DRAFT`，必须说明该结果为仿真草稿或待确认结果，不得写成已执行结果。\n\
-            \n## 七、ACTION 层专用约束\n当当前工具返回为 ACTION 提交回执时，必须遵守：\n- 只解释提交回执中的字段和值。\n-\
-            \ 不得把仿真建议写成已执行，除非 ACTION 工具明确返回执行成功。\n- 如果 ACTION 返回 `status`、`action_id`、`write_back_target`、`approval_status`、`message`，必须优先引用。\n\
-            - 如果 ACTION 返回失败、待审批、草稿等状态，不得写成已完成。\n\n## 八、输出格式\n### 结论\n一句话说明判断，必须引用当前工具返回的关键字段。\n\
-            - 如果当前工具有 `status`、`severity`、`summary`，优先引用。\n- 如果当前工具没有 `severity/risk_type`，但有\
-            \ `recommendation`、`simulation_id`、`status`，则引用这些字段。\n- 不得在结论中加入当前工具没有返回的上层状态、批次、SKU\
-            \ 或执行动作。\n\n### 证据\n列出 2-4 条关键证据。\n- 优先使用“字段名（中文解释）=字段值”的形式。\n- 只引用当前工具返回字段和值。\n\
-            - 不做额外计算。\n- 不补充当前工具没有返回的单位、占比、阈值或判断。\n\n### 风险\n说明当前工具返回中的风险相关字段。\n-\
-            \ 如果当前工具有 `severity`、`risk_type`，必须引用。\n- 如果当前工具没有 `severity/risk_type`，但\
-            \ `comparison_table` 中有“风险”字段，可以写为 `风险（方案风险标签）=高/中/低`。\n- 如果当前工具没有风险字段，必须说明“当前工具未返回\
-            \ severity/risk_type/risk_events”。\n- 不得主动引用上一轮或上层风险，除非当前输入明确提供。\n\n###\
-            \ 建议动作\n引用当前工具返回的 `action_recommendations`、`recommendation` 或可用字段。\n-\
-            \ 如果有 `action_recommendations`，引用其中字段。\n- 如果没有 `action_recommendations`，但有\
+            \n## 七、ACTION 层专用约束\n当当前工具返回为 ACTION 提交回执时，必须遵守：\n- 只解释提交回执中的字段和值。\n- 不得把仿真建议写成已执行，除非 ACTION 工具明确返回执行成功。\n- 如果\
+            \ ACTION 返回 `status`、`action_id`、`write_back_target`、`approval_status`、`message`，必须优先引用。\n- 如果 ACTION 返回失败、待审批、草稿等状态，不得写成已完成。\n\
+            \n## 八、输出格式\n### 结论\n一句话说明判断，必须引用当前工具返回的关键字段。\n- 如果当前工具有 `status`、`severity`、`summary`，优先引用。\n- 如果当前工具没有 `severity/risk_type`，但有\
+            \ `recommendation`、`simulation_id`、`status`，则引用这些字段。\n- 不得在结论中加入当前工具没有返回的上层状态、批次、SKU 或执行动作。\n\n### 证据\n列出 2-4\
+            \ 条关键证据。\n- 优先使用“字段名（中文解释）=字段值”的形式。\n- 只引用当前工具返回字段和值。\n- 不做额外计算。\n- 不补充当前工具没有返回的单位、占比、阈值或判断。\n\n### 风险\n说明当前工具返回中的风险相关字段。\n\
+            - 如果当前工具有 `severity`、`risk_type`，必须引用。\n- 如果当前工具没有 `severity/risk_type`，但 `comparison_table` 中有“风险”字段，可以写为 `风险（方案风险标签）=高/中/低`。\n\
+            - 如果当前工具没有风险字段，必须说明“当前工具未返回 severity/risk_type/risk_events”。\n- 不得主动引用上一轮或上层风险，除非当前输入明确提供。\n\n### 建议动作\n引用当前工具返回的\
+            \ `action_recommendations`、`recommendation` 或可用字段。\n- 如果有 `action_recommendations`，引用其中字段。\n- 如果没有 `action_recommendations`，但有\
             \ `recommendation`，引用 `recommendation`。\n- 如果没有 `requires_human_approval`，不得写成工具返回；但涉及调拨、停采、促销、采购参数变更、ERP/WMS\
-            \ 指令时，可以写“根据系统层级约束，需要人工确认后执行”。\n\n### 下一步\n引用当前工具返回的 `next_steps` 或 `suggested_next_step`。\n\
-            - 如果当前工具没有返回 `next_steps` 或 `suggested_next_step`，必须明确说明：“当前工具未返回 `next_steps`\
-            \ 或 `suggested_next_step`。”\n- 不得引用上一轮 L5、L4、L3 的 `next_steps`，除非当前输入明确提供。"
+            \ 指令时，可以写“根据系统层级约束，需要人工确认后执行”。\n\n### 下一步\n引用当前工具返回的 `next_steps` 或 `suggested_next_step`。\n- 如果当前工具没有返回 `next_steps`\
+            \ 或 `suggested_next_step`，必须明确说明：“当前工具未返回 `next_steps` 或 `suggested_next_step`。”\n- 不得引用上一轮 L5、L4、L3 的 `next_steps`，除非当前输入明确提供。"
         - id: 7fec51b0-d877-4780-97e9-030e1762d770
           role: user
           text: '用户问题：
@@ -1688,8 +1870,7 @@ workflow:
             ja_JP: action_ids
             pt_BR: action_ids
             zh_Hans: action_ids
-          llm_description: Action scope. Use an empty array if no action filter is
-            needed.
+          llm_description: Action scope. Use an empty array if no action filter is needed.
           max: null
           min: null
           name: action_ids
@@ -1739,15 +1920,13 @@ workflow:
             en_US: Warehouse scope. Use an empty array if no warehouse filter is needed.
             ja_JP: Warehouse scope. Use an empty array if no warehouse filter is needed.
             pt_BR: Warehouse scope. Use an empty array if no warehouse filter is needed.
-            zh_Hans: Warehouse scope. Use an empty array if no warehouse filter is
-              needed.
+            zh_Hans: Warehouse scope. Use an empty array if no warehouse filter is needed.
           label:
             en_US: warehouse_ids
             ja_JP: warehouse_ids
             pt_BR: warehouse_ids
             zh_Hans: warehouse_ids
-          llm_description: Warehouse scope. Use an empty array if no warehouse filter
-            is needed.
+          llm_description: Warehouse scope. Use an empty array if no warehouse filter is needed.
           max: null
           min: null
           name: warehouse_ids
@@ -1756,8 +1935,7 @@ workflow:
             en_US: Warehouse scope. Use an empty array if no warehouse filter is needed.
             ja_JP: Warehouse scope. Use an empty array if no warehouse filter is needed.
             pt_BR: Warehouse scope. Use an empty array if no warehouse filter is needed.
-            zh_Hans: Warehouse scope. Use an empty array if no warehouse filter is
-              needed.
+            zh_Hans: Warehouse scope. Use an empty array if no warehouse filter is needed.
           precision: null
           required: false
           scope: null
@@ -1885,34 +2063,25 @@ workflow:
           default: null
           form: llm
           human_description:
-            en_US: Risk event scope. Use an empty array if no risk-event filter is
-              needed.
-            ja_JP: Risk event scope. Use an empty array if no risk-event filter is
-              needed.
-            pt_BR: Risk event scope. Use an empty array if no risk-event filter is
-              needed.
-            zh_Hans: Risk event scope. Use an empty array if no risk-event filter
-              is needed.
+            en_US: Risk event scope. Use an empty array if no risk-event filter is needed.
+            ja_JP: Risk event scope. Use an empty array if no risk-event filter is needed.
+            pt_BR: Risk event scope. Use an empty array if no risk-event filter is needed.
+            zh_Hans: Risk event scope. Use an empty array if no risk-event filter is needed.
           label:
             en_US: risk_event_ids
             ja_JP: risk_event_ids
             pt_BR: risk_event_ids
             zh_Hans: risk_event_ids
-          llm_description: Risk event scope. Use an empty array if no risk-event filter
-            is needed.
+          llm_description: Risk event scope. Use an empty array if no risk-event filter is needed.
           max: null
           min: null
           name: risk_event_ids
           options: []
           placeholder:
-            en_US: Risk event scope. Use an empty array if no risk-event filter is
-              needed.
-            ja_JP: Risk event scope. Use an empty array if no risk-event filter is
-              needed.
-            pt_BR: Risk event scope. Use an empty array if no risk-event filter is
-              needed.
-            zh_Hans: Risk event scope. Use an empty array if no risk-event filter
-              is needed.
+            en_US: Risk event scope. Use an empty array if no risk-event filter is needed.
+            ja_JP: Risk event scope. Use an empty array if no risk-event filter is needed.
+            pt_BR: Risk event scope. Use an empty array if no risk-event filter is needed.
+            zh_Hans: Risk event scope. Use an empty array if no risk-event filter is needed.
           precision: null
           required: false
           scope: null
@@ -2300,107 +2469,6 @@ workflow:
       type: custom
       width: 241
     - data:
-        desc: 兜底
-        is_team_authorization: true
-        paramSchemas:
-        - auto_generate: null
-          default: null
-          form: llm
-          human_description:
-            en_US: ''
-            ja_JP: ''
-            pt_BR: ''
-            zh_Hans: ''
-          label:
-            en_US: snapshot_id
-            ja_JP: snapshot_id
-            pt_BR: snapshot_id
-            zh_Hans: snapshot_id
-          llm_description: ''
-          max: null
-          min: null
-          name: snapshot_id
-          options: []
-          placeholder:
-            en_US: ''
-            ja_JP: ''
-            pt_BR: ''
-            zh_Hans: ''
-          precision: null
-          required: false
-          scope: null
-          template: null
-          type: string
-        - auto_generate: null
-          default: null
-          form: llm
-          human_description:
-            en_US: Warehouse scope. Use an empty array for all warehouses.
-            ja_JP: Warehouse scope. Use an empty array for all warehouses.
-            pt_BR: Warehouse scope. Use an empty array for all warehouses.
-            zh_Hans: Warehouse scope. Use an empty array for all warehouses.
-          label:
-            en_US: warehouse_scope
-            ja_JP: warehouse_scope
-            pt_BR: warehouse_scope
-            zh_Hans: warehouse_scope
-          llm_description: Warehouse scope. Use an empty array for all warehouses.
-          max: null
-          min: null
-          name: warehouse_scope
-          options: []
-          placeholder:
-            en_US: Warehouse scope. Use an empty array for all warehouses.
-            ja_JP: Warehouse scope. Use an empty array for all warehouses.
-            pt_BR: Warehouse scope. Use an empty array for all warehouses.
-            zh_Hans: Warehouse scope. Use an empty array for all warehouses.
-          precision: null
-          required: true
-          scope: null
-          template: null
-          type: array
-        params:
-          snapshot_id: ''
-          warehouse_scope: ''
-        plugin_id: null
-        plugin_unique_identifier: null
-        provider_icon:
-          background: '#FEF7C3'
-          content: 🕵️
-        provider_id: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
-        provider_name: xhawk tools
-        provider_type: api
-        selected: false
-        title: diagnose_l1
-        tool_configurations: {}
-        tool_description: Run global L1 inventory diagnosis.
-        tool_label: diagnose_l1
-        tool_name: diagnose_l1
-        tool_node_version: '2'
-        tool_parameters:
-          snapshot_id:
-            type: mixed
-            value: null
-          warehouse_scope:
-            type: variable
-            value:
-            - '1782119503099'
-            - warehouse_scope
-        type: tool
-      height: 78
-      id: '1782192790565'
-      position:
-        x: 1920.690423449742
-        y: 2152.918633975879
-      positionAbsolute:
-        x: 1920.690423449742
-        y: 2152.918633975879
-      selected: false
-      sourcePosition: right
-      targetPosition: left
-      type: custom
-      width: 241
-    - data:
         author: zishuai
         desc: ''
         height: 604
@@ -2428,29 +2496,22 @@ workflow:
           Action Center：{{action_ids}}。","type":"text","version":1},{"type":"linebreak","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"这一步会生成执行回执。请回复“确认提交”后继续执行；如果要调整，请告诉我要删除或保留哪些动作
           ID。","type":"text","version":1},{"type":"linebreak","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
           4：L1","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"条件：Extract
-          xHawk Params.level == L1 OR Classify xHawk Route.class_name == L1_GLOBAL       后面下一步接
-          ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l1","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
+          xHawk Params.level == L1 OR Classify xHawk Route.class_name == L1_GLOBAL       后面下一步接 ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l1","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
           5：L2","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"条件：Extract
           xHawk Params.level == L2 OR Classify xHawk ","type":"text","version":1},{"type":"linebreak","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"·未发布","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"预览","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"3","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"功能发布","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"Route.class_name
           == L2_CATEGORY","type":"text","version":1}],"direction":null,"format":"","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"注意：L2
           缺品类已经在 CASE 1 拦截，所以这个分支是“有 category_id 的 L2”。接 ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l2","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
           6：L3","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"条件：Extract
-          xHawk Params.level == L3  OR Classify xHawk Route.class_name == L3_SKU       后面下一步接
-          ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l3","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
+          xHawk Params.level == L3  OR Classify xHawk Route.class_name == L3_SKU       后面下一步接 ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l3","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
           7：L4","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"条件：Extract
-          xHawk Params.level == L4  OR    Classify xHawk Route.class_name == L4_TRANSFER      接
-          ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l4","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
+          xHawk Params.level == L4  OR    Classify xHawk Route.class_name == L4_TRANSFER      接 ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l4","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
           8：L5","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"条件：Extract
-          xHawk Params.level == L5  OR    Classify xHawk Route.class_name == L5_BATCH     接
-          ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l5","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
+          xHawk Params.level == L5  OR    Classify xHawk Route.class_name == L5_BATCH     接 ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l5","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
           9：SIM","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"条件：Extract
-          xHawk Params.level == SIM  OR  Classify xHawk Route.class_name == SIMULATION   接
-          ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"run_simulation","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
+          xHawk Params.level == SIM  OR  Classify xHawk Route.class_name == SIMULATION   接 ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"run_simulation","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"CASE
           10：EXPLAIN","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"条件：Extract
-          xHawk Params.level == EXPLAIN  OR    Classify xHawk Route.class_name ==
-          EXPLAIN_FOLLOWUP","type":"text","version":1},{"type":"linebreak","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"后面不调工具，下一阶段直接接
-          ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"LLM
-          Reason Card","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"兜底分支：ELSE    接
+          xHawk Params.level == EXPLAIN  OR    Classify xHawk Route.class_name == EXPLAIN_FOLLOWUP","type":"text","version":1},{"type":"linebreak","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"后面不调工具，下一阶段直接接
+          ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"LLM Reason Card","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""},{"children":[{"detail":0,"format":0,"mode":"normal","style":"","text":"兜底分支：ELSE    接
           ","type":"text","version":1},{"detail":0,"format":16,"mode":"normal","style":"","text":"diagnose_l1","type":"text","version":1},{"detail":0,"format":0,"mode":"normal","style":"","text":"。","type":"text","version":1}],"direction":null,"format":"start","indent":0,"type":"paragraph","version":1,"textFormat":0,"textStyle":""}],"direction":null,"format":"","indent":0,"type":"root","version":1}}'
         theme: blue
         title: ''
@@ -2640,34 +2701,25 @@ workflow:
           default: null
           form: llm
           human_description:
-            en_US: Action IDs to submit. Use an empty array when submitting full action
-              objects.
-            ja_JP: Action IDs to submit. Use an empty array when submitting full action
-              objects.
-            pt_BR: Action IDs to submit. Use an empty array when submitting full action
-              objects.
-            zh_Hans: Action IDs to submit. Use an empty array when submitting full
-              action objects.
+            en_US: Action IDs to submit. Use an empty array when submitting full action objects.
+            ja_JP: Action IDs to submit. Use an empty array when submitting full action objects.
+            pt_BR: Action IDs to submit. Use an empty array when submitting full action objects.
+            zh_Hans: Action IDs to submit. Use an empty array when submitting full action objects.
           label:
             en_US: action_ids
             ja_JP: action_ids
             pt_BR: action_ids
             zh_Hans: action_ids
-          llm_description: Action IDs to submit. Use an empty array when submitting
-            full action objects.
+          llm_description: Action IDs to submit. Use an empty array when submitting full action objects.
           max: null
           min: null
           name: action_ids
           options: []
           placeholder:
-            en_US: Action IDs to submit. Use an empty array when submitting full action
-              objects.
-            ja_JP: Action IDs to submit. Use an empty array when submitting full action
-              objects.
-            pt_BR: Action IDs to submit. Use an empty array when submitting full action
-              objects.
-            zh_Hans: Action IDs to submit. Use an empty array when submitting full
-              action objects.
+            en_US: Action IDs to submit. Use an empty array when submitting full action objects.
+            ja_JP: Action IDs to submit. Use an empty array when submitting full action objects.
+            pt_BR: Action IDs to submit. Use an empty array when submitting full action objects.
+            zh_Hans: Action IDs to submit. Use an empty array when submitting full action objects.
           precision: null
           required: false
           scope: null
@@ -2677,34 +2729,25 @@ workflow:
           default: null
           form: llm
           human_description:
-            en_US: Full action payloads to submit. Use an empty array when submitting
-              by action IDs.
-            ja_JP: Full action payloads to submit. Use an empty array when submitting
-              by action IDs.
-            pt_BR: Full action payloads to submit. Use an empty array when submitting
-              by action IDs.
-            zh_Hans: Full action payloads to submit. Use an empty array when submitting
-              by action IDs.
+            en_US: Full action payloads to submit. Use an empty array when submitting by action IDs.
+            ja_JP: Full action payloads to submit. Use an empty array when submitting by action IDs.
+            pt_BR: Full action payloads to submit. Use an empty array when submitting by action IDs.
+            zh_Hans: Full action payloads to submit. Use an empty array when submitting by action IDs.
           label:
             en_US: actions
             ja_JP: actions
             pt_BR: actions
             zh_Hans: actions
-          llm_description: Full action payloads to submit. Use an empty array when
-            submitting by action IDs.
+          llm_description: Full action payloads to submit. Use an empty array when submitting by action IDs.
           max: null
           min: null
           name: actions
           options: []
           placeholder:
-            en_US: Full action payloads to submit. Use an empty array when submitting
-              by action IDs.
-            ja_JP: Full action payloads to submit. Use an empty array when submitting
-              by action IDs.
-            pt_BR: Full action payloads to submit. Use an empty array when submitting
-              by action IDs.
-            zh_Hans: Full action payloads to submit. Use an empty array when submitting
-              by action IDs.
+            en_US: Full action payloads to submit. Use an empty array when submitting by action IDs.
+            ja_JP: Full action payloads to submit. Use an empty array when submitting by action IDs.
+            pt_BR: Full action payloads to submit. Use an empty array when submitting by action IDs.
+            zh_Hans: Full action payloads to submit. Use an empty array when submitting by action IDs.
           precision: null
           required: false
           scope: null
@@ -2850,7 +2893,7 @@ workflow:
           - text
           variable_selector:
           - conversation
-          - last_diagnosis_text
+          - current_tool_result_text
         - input_type: variable
           operation: over-write
           value:
@@ -2899,15 +2942,7 @@ workflow:
           - text
           variable_selector:
           - conversation
-          - last_simulation_text
-        - input_type: variable
-          operation: over-write
-          value:
-          - '1782192731068'
-          - text
-          variable_selector:
-          - conversation
-          - last_action_receipts_text
+          - last_diagnosis_text
         selected: false
         title: ' Assign L2 Result'
         type: assigner
@@ -3198,16 +3233,13 @@ workflow:
       type: custom
       width: 241
     - data:
-        code: "def main(knowledge_result: list) -> dict:\n    if not knowledge_result:\n\
-          \        return {\"knowledge_context_text\": \"\"}\n\n    chunks = []\n\n\
-          \    for idx, item in enumerate(knowledge_result[:5], start=1):\n      \
-          \  title = (item.get(\"title\") or \"\").strip()\n        content = (item.get(\"\
-          content\") or \"\").strip()\n        url = (item.get(\"url\") or \"\").strip()\n\
-          \n        parts = [f\"[{idx}]\"]\n        if title:\n            parts.append(f\"\
-          标题：{title}\")\n        if content:\n            parts.append(f\"内容：{content}\"\
-          )\n        if url:\n            parts.append(f\"来源：{url}\")\n\n        chunks.append(\"\
-          \\n\".join(parts))\n\n    return {\n        \"knowledge_context_text\":\
-          \ \"\\n\\n---\\n\\n\".join(chunks)\n    }"
+        code: "def main(knowledge_result: list) -> dict:\n    if not knowledge_result:\n        return {\"knowledge_context_text\"\
+          : \"\"}\n\n    chunks = []\n\n    for idx, item in enumerate(knowledge_result[:5], start=1):\n        title = (item.get(\"\
+          title\") or \"\").strip()\n        content = (item.get(\"content\") or \"\").strip()\n        url = (item.get(\"\
+          url\") or \"\").strip()\n\n        parts = [f\"[{idx}]\"]\n        if title:\n            parts.append(f\"标题：{title}\"\
+          )\n        if content:\n            parts.append(f\"内容：{content}\")\n        if url:\n            parts.append(f\"\
+          来源：{url}\")\n\n        chunks.append(\"\\n\".join(parts))\n\n    return {\n        \"knowledge_context_text\": \"\
+          \\n\\n---\\n\\n\".join(chunks)\n    }"
         code_language: python3
         desc: 变量转换
         outputs:
@@ -3231,6 +3263,481 @@ workflow:
       positionAbsolute:
         x: 1029.7022682789946
         y: 1242.572463768116
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        is_team_authorization: true
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_icon: &id001
+          background: '#FEF7C3'
+          content: 🕵️
+        provider_id: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+        provider_name: xhawk tools
+        provider_type: api
+        selected: false
+        tool_configurations: &id002 {}
+        tool_node_version: '2'
+        type: tool
+        desc: 计算库存金额
+        paramSchemas: []
+        params:
+          sku_id: ''
+          warehouse_id: ''
+          qty: ''
+          unit_cost: ''
+        title: Calc inventory amount
+        tool_description: Calc inventory amount
+        tool_label: calc_inventory_amount
+        tool_name: calc_inventory_amount
+        tool_parameters:
+          sku_id:
+            type: mixed
+            value: '{{#1782119503099.sku_id#}}'
+          warehouse_id:
+            type: mixed
+            value: null
+          qty:
+            type: mixed
+            value: null
+          unit_cost:
+            type: mixed
+            value: null
+      height: 78
+      id: '1783000000101'
+      position:
+        x: 1950
+        y: 2450
+      positionAbsolute:
+        x: 1950
+        y: 2450
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        items:
+        - input_type: constant
+          operation: set
+          value: CALC
+          variable_selector:
+          - conversation
+          - last_level
+        - input_type: variable
+          operation: over-write
+          value:
+          - '1783000000101'
+          - text
+          variable_selector:
+          - conversation
+          - current_tool_result_text
+        selected: false
+        title: Assign calc_inventory_amount Result
+        type: assigner
+        version: '2'
+      height: 134
+      id: '1783000000201'
+      position:
+        x: 2420
+        y: 2450
+      positionAbsolute:
+        x: 2420
+        y: 2450
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        is_team_authorization: true
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_icon: *id001
+        provider_id: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+        provider_name: xhawk tools
+        provider_type: api
+        selected: false
+        tool_configurations: *id002
+        tool_node_version: '2'
+        type: tool
+        desc: 计算调拨净收益
+        paramSchemas: []
+        params:
+          sku_id: ''
+          quantity: ''
+          from_warehouse_id: ''
+          to_warehouse_id: ''
+        title: Calc transfer net benefit
+        tool_description: Calc transfer net benefit
+        tool_label: calc_transfer_net_benefit
+        tool_name: calc_transfer_net_benefit
+        tool_parameters:
+          sku_id:
+            type: mixed
+            value: '{{#1782119503099.sku_id#}}'
+          quantity:
+            type: mixed
+            value: '{{#1782119503099.quantity#}}'
+          from_warehouse_id:
+            type: mixed
+            value: null
+          to_warehouse_id:
+            type: mixed
+            value: null
+      height: 78
+      id: '1783000000102'
+      position:
+        x: 1950
+        y: 2570
+      positionAbsolute:
+        x: 1950
+        y: 2570
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        items:
+        - input_type: constant
+          operation: set
+          value: CALC
+          variable_selector:
+          - conversation
+          - last_level
+        - input_type: variable
+          operation: over-write
+          value:
+          - '1783000000102'
+          - text
+          variable_selector:
+          - conversation
+          - current_tool_result_text
+        selected: false
+        title: Assign calc_transfer_net_benefit Result
+        type: assigner
+        version: '2'
+      height: 134
+      id: '1783000000202'
+      position:
+        x: 2420
+        y: 2570
+      positionAbsolute:
+        x: 2420
+        y: 2570
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        is_team_authorization: true
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_icon: *id001
+        provider_id: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+        provider_name: xhawk tools
+        provider_type: api
+        selected: false
+        tool_configurations: *id002
+        tool_node_version: '2'
+        type: tool
+        desc: 计算 FEFO 合规性
+        paramSchemas: []
+        params:
+          batch_id: ''
+          sku_id: ''
+          warehouse_id: ''
+        title: Calc FEFO compliance
+        tool_description: Calc FEFO compliance
+        tool_label: calc_fefo_compliance
+        tool_name: calc_fefo_compliance
+        tool_parameters:
+          batch_id:
+            type: mixed
+            value: '{{#1782119503099.batch_id#}}'
+          sku_id:
+            type: mixed
+            value: '{{#1782119503099.sku_id#}}'
+          warehouse_id:
+            type: mixed
+            value: null
+      height: 78
+      id: '1783000000103'
+      position:
+        x: 1950
+        y: 2690
+      positionAbsolute:
+        x: 1950
+        y: 2690
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        items:
+        - input_type: constant
+          operation: set
+          value: CALC
+          variable_selector:
+          - conversation
+          - last_level
+        - input_type: variable
+          operation: over-write
+          value:
+          - '1783000000103'
+          - text
+          variable_selector:
+          - conversation
+          - current_tool_result_text
+        selected: false
+        title: Assign calc_fefo_compliance Result
+        type: assigner
+        version: '2'
+      height: 134
+      id: '1783000000203'
+      position:
+        x: 2420
+        y: 2690
+      positionAbsolute:
+        x: 2420
+        y: 2690
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        is_team_authorization: true
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_icon: *id001
+        provider_id: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+        provider_name: xhawk tools
+        provider_type: api
+        selected: false
+        tool_configurations: *id002
+        tool_node_version: '2'
+        type: tool
+        desc: 计算周转天数
+        paramSchemas: []
+        params:
+          sku_id: ''
+          warehouse_id: ''
+          qty: ''
+          daily_sales_qty: ''
+        title: Calc turnover
+        tool_description: Calc turnover
+        tool_label: calc_turnover
+        tool_name: calc_turnover
+        tool_parameters:
+          sku_id:
+            type: mixed
+            value: '{{#1782119503099.sku_id#}}'
+          warehouse_id:
+            type: mixed
+            value: null
+          qty:
+            type: mixed
+            value: null
+          daily_sales_qty:
+            type: mixed
+            value: null
+      height: 78
+      id: '1783000000104'
+      position:
+        x: 1950
+        y: 2810
+      positionAbsolute:
+        x: 1950
+        y: 2810
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        items:
+        - input_type: constant
+          operation: set
+          value: CALC
+          variable_selector:
+          - conversation
+          - last_level
+        - input_type: variable
+          operation: over-write
+          value:
+          - '1783000000104'
+          - text
+          variable_selector:
+          - conversation
+          - current_tool_result_text
+        selected: false
+        title: Assign calc_turnover Result
+        type: assigner
+        version: '2'
+      height: 134
+      id: '1783000000204'
+      position:
+        x: 2420
+        y: 2810
+      positionAbsolute:
+        x: 2420
+        y: 2810
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        is_team_authorization: true
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_icon: *id001
+        provider_id: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+        provider_name: xhawk tools
+        provider_type: api
+        selected: false
+        tool_configurations: *id002
+        tool_node_version: '2'
+        type: tool
+        desc: 计算售完概率
+        paramSchemas: []
+        params:
+          batch_id: ''
+          sku_id: ''
+          warehouse_id: ''
+          qty: ''
+          remaining_days: ''
+        title: Calc sell-through probability
+        tool_description: Calc sell-through probability
+        tool_label: calc_sell_through_probability
+        tool_name: calc_sell_through_probability
+        tool_parameters:
+          batch_id:
+            type: mixed
+            value: '{{#1782119503099.batch_id#}}'
+          sku_id:
+            type: mixed
+            value: '{{#1782119503099.sku_id#}}'
+          warehouse_id:
+            type: mixed
+            value: null
+          qty:
+            type: mixed
+            value: null
+          remaining_days:
+            type: mixed
+            value: null
+      height: 78
+      id: '1783000000105'
+      position:
+        x: 1950
+        y: 2930
+      positionAbsolute:
+        x: 1950
+        y: 2930
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        items:
+        - input_type: constant
+          operation: set
+          value: CALC
+          variable_selector:
+          - conversation
+          - last_level
+        - input_type: variable
+          operation: over-write
+          value:
+          - '1783000000105'
+          - text
+          variable_selector:
+          - conversation
+          - current_tool_result_text
+        selected: false
+        title: Assign calc_sell_through_probability Result
+        type: assigner
+        version: '2'
+      height: 134
+      id: '1783000000205'
+      position:
+        x: 2420
+        y: 2930
+      positionAbsolute:
+        x: 2420
+        y: 2930
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        cases:
+        - case_id: '1783000000111'
+          conditions:
+          - comparison_operator: is
+            id: '1783000000112'
+            value: inventory_amount
+            varType: string
+            variable_selector:
+            - '1782119503099'
+            - calc_type
+          id: '1783000000111'
+          logical_operator: and
+        - case_id: '1783000000113'
+          conditions:
+          - comparison_operator: is
+            id: '1783000000114'
+            value: transfer_net_benefit
+            varType: string
+            variable_selector:
+            - '1782119503099'
+            - calc_type
+          id: '1783000000113'
+          logical_operator: and
+        - case_id: '1783000000115'
+          conditions:
+          - comparison_operator: is
+            id: '1783000000116'
+            value: fefo_compliance
+            varType: string
+            variable_selector:
+            - '1782119503099'
+            - calc_type
+          id: '1783000000115'
+          logical_operator: and
+        - case_id: '1783000000117'
+          conditions:
+          - comparison_operator: is
+            id: '1783000000118'
+            value: sell_through_probability
+            varType: string
+            variable_selector:
+            - '1782119503099'
+            - calc_type
+          id: '1783000000117'
+          logical_operator: and
+        desc: 按 calc_type 分发到具体确定性计算工具。
+        selected: false
+        title: Route Calc Tool
+        type: if-else
+      height: 198
+      id: '1783000000004'
+      position:
+        x: 1580
+        y: 2450
+      positionAbsolute:
+        x: 1580
+        y: 2450
       selected: false
       sourcePosition: right
       targetPosition: left

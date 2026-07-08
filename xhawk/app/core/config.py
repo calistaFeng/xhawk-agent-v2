@@ -9,7 +9,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """应用配置Runtime settings loaded from environment variables and .env."""
+    """应用运行配置。
+
+    配置来源为环境变量和 `.env` 文件；字段命名保持现有 xhwak/xhawk 兼容关系，
+    不在配置层做无关重命名。
+    """
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -23,9 +27,10 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     debug: bool = False
     log_level: str = "INFO"
-    repository_type: str = "mock"
+    # 运行时事实数据源可走 PostgreSQL 或 NebulaGraph；PostgreSQL 仍保留为 seed / 投影源。
+    repository_type: str = "postgres"
     tenant_id: str = "T001"
-    default_snapshot_id: str = "SNAP-20260608-MOCK"
+    default_snapshot_id: str = "SNAP-20260702-POSTGRES-REALISTIC"
 
     # 数据库配置
     database_url: str = "postgresql+asyncpg://xhwak:xhwak_secret@localhost:5432/xhwak_db"
@@ -37,6 +42,14 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     redis_max_connections: int = 50
 
+    # NebulaGraph 本地图谱查询配置。当前 read-only adapter 通过 nebula-console 执行固定 nGQL 模板。
+    nebula_graph_space: str = "xhawk_ontology"
+    nebula_console_container: str = "xhawk-nebula-console"
+    nebula_graph_addr: str = "nebula-graphd"
+    nebula_graph_port: int = 9669
+    nebula_user: str = "root"
+    nebula_password: str = "nebula"
+
     # 安全配置
     secret_key: str = "your-secret-key-change-in-production"
     jwt_algorithm: str = "HS256"
@@ -46,26 +59,12 @@ class Settings(BaseSettings):
     dify_api_url: str = "http://localhost:5001"
     dify_api_key: str = "your-dify-api-key"
 
-    # External data platform, reserved for the post-MVP RemoteOntologyRepository.
-    # 外部数据平台，专为MVP之后的RemoteOntologyRepository保留。
-    data_platform_api_url: str = "http://localhost:8000"
-    data_platform_api_key: str = "mock-key"
-    remote_repository_http_enabled: bool = False
-    remote_repository_timeout_seconds: float = 3.0
-
-    @field_validator("remote_repository_timeout_seconds", mode="before")
-    @classmethod
-    def parse_remote_repository_timeout_seconds(cls, value: Any) -> float:
-        timeout = float(value)
-        if timeout <= 0:
-            raise ValueError("remote_repository_timeout_seconds must be greater than 0")
-        return timeout
-
     @field_validator("repository_type", mode="before")
     @classmethod
     def parse_repository_type(cls, value: Any) -> str:
-        repository_type = str(value or "mock").strip().lower()
-        allowed = {"mock", "remote", "postgres", "nebula"}
+        """解析并校验 repository（存储库）类型；运行时支持 PostgreSQL 或 NebulaGraph。"""
+        repository_type = str(value or "postgres").strip().lower()
+        allowed = {"nebula", "postgres"}
         if repository_type not in allowed:
             raise ValueError(f"repository_type must be one of {sorted(allowed)}")
         return repository_type
@@ -73,6 +72,7 @@ class Settings(BaseSettings):
     @field_validator("debug", mode="before")
     @classmethod
     def parse_debug(cls, value: Any) -> bool:
+        """兼容字符串形式的 debug 开关。"""
         if isinstance(value, str):
             normalized = value.strip().lower()
             if normalized in {"true", "1", "yes", "on", "debug", "dev", "development"}:
@@ -84,21 +84,15 @@ class Settings(BaseSettings):
     @field_validator("database_echo", mode="before")
     @classmethod
     def parse_db_echo(cls, value: Any) -> bool:
+        """兼容字符串形式的 SQLAlchemy echo 开关。"""
         if isinstance(value, str):
             return value.lower() in {"true", "1", "yes"}
-        return bool(value)
-
-    @field_validator("remote_repository_http_enabled", mode="before")
-    @classmethod
-    def parse_remote_repository_http_enabled(cls, value: Any) -> bool:
-        if isinstance(value, str):
-            return value.strip().lower() in {"true", "1", "yes", "on"}
         return bool(value)
 
 
 @lru_cache
 def get_settings() -> Settings:
-    """获取全局配置单例."""
+    """获取全局配置单例，避免在请求处理中重复解析环境变量。"""
     return Settings()
 
 

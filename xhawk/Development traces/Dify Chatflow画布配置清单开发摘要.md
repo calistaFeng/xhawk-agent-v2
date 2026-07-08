@@ -1,20 +1,8 @@
-# 3、Dify Chatflow 画布配置清单开发摘要
+# 2、Dify Chatflow 画布配置清单开发摘要
 
 ## 本轮目标
 
-本轮开发目标是把 xHawk MVP mock 服务整理成 Dify Chatflow 可直接照抄配置的画布清单，覆盖节点职责、输入输出变量、路由条件、工具 body、变量回写和 LLM Reason Card prompt。
-
-## 已完成产物
-
-- `docs/dify-canvas-node-spec.md`
-
-  - 已重写为权威版 Canvas Node Spec。
-  - 覆盖 Start、Parameter Extractor、Question Classifier、Knowledge Retrieval、IF/ELSE Tool Router、Tool Node、Variable Assigner、ACTION_CONFIRM、LLM Reason Card、Answer。
-  - 提供 L1-L5、simulation、actions submit 的可照抄 JSON body。
-  - 提供 6 轮经营会诊断演示话术和验收标准。
-- `dify-setup-guide.md`
-
-  - 建议作为联调入口文档，指向 `docs/dify-canvas-node-spec.md`、`docs/dify-smoke-test.md` 和验收清单。
+本轮开发目标是把 xHawk MVP 演示服务整理成 Dify Chatflow 可直接照抄配置的画布清单，覆盖节点职责、输入输出变量、路由条件、工具 body、变量回写和 LLM Reason Card prompt。
 
 ## Chatflow 主链路决策
 
@@ -31,13 +19,6 @@ Start
 -> LLM Reason Card
 -> Answer
 ```
-
-原因：
-
-- Chatflow 的路径更可控，适合第一轮经营会演示。
-- 工具调用体可固定，方便验证 Dify 导入后的 OpenAPI contract。
-- L1-L5 的业务边界清晰，适合用 IF/ELSE 分支表达。
-- 后续真实数据接入只替换 xHawk 服务内部 Repository，不需要重画 Dify 工具链路。
 
 ## 会话变量约定
 
@@ -109,17 +90,9 @@ Dify Preview 中按顺序测试：
 5. 如果不处理，7 天后会怎样？给我方案对比。
 6. 确认提交 ACT-001 和 ACT-002。
 
-每轮检查：
-
-- 是否进入正确分支。
-- 工具输入 JSON 是否有效。
-- 数组字段是否仍是数组。
-- 返回结果是否写入对应会话变量。
-- Answer 是否引用工具返回字段，而不是编造业务事实。
-
 ## 后续建议
 
-1. 在 Dify 中按 `docs/dify-canvas-node-spec.md` 搭建第一版 Chatflow。
+1. 搭建第一版 Chatflow。
 2. 完成工具导入后先逐个 Tool Node 调试，再接完整画布。
 3. 如果 Dify 模板变量导致数组变字符串，增加 Template/Code 节点做参数归一化。
 4. 演示稳定后，再考虑把 ACTION 提交流程拆成正式审批 Workflow。

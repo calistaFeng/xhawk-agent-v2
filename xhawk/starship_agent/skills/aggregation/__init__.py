@@ -1,0 +1,2 @@
+"""Aggregation skill assets."""
+

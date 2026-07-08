@@ -1,0 +1,29 @@
+version: 1
+name: starvoyager-skills
+display_name: 星航者 Skills 手册
+description: Dify 双 LLM 节点读取的星航者 Planning 与 Aggregation Skills。
+bundle_outputs:
+  - starship_agent/skills/bundles/starvoyager-skills.md
+  - dify_knowledg_retrieval/starvoyager-skills.md
+sections:
+  - title: Planning Skills
+    skills:
+      - id: S001
+        name: intent_recognition
+        title: 意图识别
+        file: starship_agent/skills/planning/intent_recognition.md
+      - id: S002
+        name: goal_decomposition
+        title: 目标拆解
+        file: starship_agent/skills/planning/goal_decomposition.md
+  - title: Aggregation Skills
+    skills:
+      - id: S003
+        name: conflict_resolution
+        title: 冲突收敛
+        file: starship_agent/skills/aggregation/conflict_resolution.md
+      - id: S004
+        name: strategy_ranking
+        title: 方案排序 + ReasonCard
+        file: starship_agent/skills/aggregation/strategy_ranking.md
+

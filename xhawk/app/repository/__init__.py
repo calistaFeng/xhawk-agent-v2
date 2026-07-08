@@ -1,24 +1,55 @@
 from __future__ import annotations
 
-import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Final
-from urllib.error import URLError
-from urllib.parse import urlencode, urljoin
-from urllib.request import Request, urlopen
+from datetime import datetime
+from typing import Final
 
+# xHawk 演示供应链本体数据的最小可行映射，定义核心实体到 NebulaGraph 标准 Tag 的名称对应关系。
 MVP_ONTOLOGY_MAPPING: Final[dict[str, str]] = {
     "Category": "ProductCategory",
-    "Warehouse": "OrgWarehouse",
+    "Warehouse": "Warehouse",
     "Sku": "SKU",
     "InventoryPosition": "OnhandInventory",
-    "BatchLot": "Lot",
+    "BatchLot": "BatchLot",
 }
+
+# 旧对象名只作为导入 alias，进入投影脚本前必须归一化为标准 Tag。
+ONTOLOGY_TAG_ALIASES: Final[dict[str, str]] = {
+    **MVP_ONTOLOGY_MAPPING,
+    "ProductCategory": "ProductCategory",
+    "OrgWarehouse": "Warehouse",
+    "SKU": "SKU",
+    "OnhandInventory": "OnhandInventory",
+    "Lot": "BatchLot",
+    "ReplenishmentParam": "ReplenishmentPolicy",
+    "Replenishment": "ReplenishmentPolicy",
+    "Forecast": "DemandForecast",
+    "PO": "PurchaseOrder",
+    "PurchasePrice": "SKUCost",
+    "InventoryAmount": "CostFinance",
+    "WarehouseInventory": "OnhandInventory",
+    "Transaction": "InventoryTransaction",
+    "SalesSignal": "StoreSales",
+    "StoreDemand": "StoreDemandSignal",
+    "InventoryBudget": "CostFinance",
+    "CapitalOccupancy": "CostFinance",
+    "TransferInTransit": "TransferInTransit",
+    "RiskEvent": "RiskEvent",
+    "ActionRecommendation": "ActionRecommendation",
+}
+
+
+def standardize_ontology_tag(object_type: str) -> str:
+    """把历史对象名或导入别名转换为当前 NebulaGraph 标准 Tag。"""
+    return ONTOLOGY_TAG_ALIASES.get(object_type, object_type)
 
 
 @dataclass(frozen=True)
 class Category:
+    """品类主数据。
+    记录品类的战略角色、周转目标和库存上限倍率，是 L1/L2 诊断的重要规则上下文。
+    """
     category_id: str
     name: str
     role: str
@@ -29,6 +60,9 @@ class Category:
 
 @dataclass(frozen=True)
 class Warehouse:
+    """仓库主数据。
+    用于描述仓库 ID、展示名称和所属区域，支持跨仓与跨区域分析。
+    """
     warehouse_id: str
     name: str
     region: str
@@ -36,6 +70,9 @@ class Warehouse:
 
 @dataclass(frozen=True)
 class Sku:
+    """SKU 主数据。
+    包含生命周期、ABC 分级、核心品标识、安全库存和成本等诊断所需属性。
+    """
     sku_id: str
     name: str
     category_id: str
@@ -51,6 +88,10 @@ class Sku:
 
 @dataclass(frozen=True)
 class InventoryPosition:
+    """库存位置快照。
+    表示某个 SKU 在某个仓库的当前库存、日均动销和在途采购数量。
+    """
+
     sku_id: str
     warehouse_id: str
     qty: float
@@ -59,11 +100,16 @@ class InventoryPosition:
 
     @property
     def inventory_value_hint(self) -> float:
+        """兼容早期调用方的库存值提示字段，当前返回库存数量。"""
         return self.qty
 
 
 @dataclass(frozen=True)
 class BatchLot:
+    """批次库存数据。
+    用于 L5 批次级效期检查和 FEFO 风险判断。
+    """
+
     batch_id: str
     sku_id: str
     warehouse_id: str
@@ -72,30 +118,171 @@ class BatchLot:
     fefo_rank: int
 
 
-# TODO: MVP本体化诊断数据的读写边界。
+@dataclass(frozen=True)
+class PurchaseOrder:
+    """ERP 采购订单数据。"""
+    po_id: str
+    sku_id: str
+    warehouse_id: str
+    quantity: float
+    unit_price: float
+    status: str
+    expected_delivery_date: datetime | None
+    created_at: datetime | None
+
+
+@dataclass(frozen=True)
+class PurchasePrice:
+    """ERP 采购价格数据。"""
+    price_id: str
+    sku_id: str
+    supplier_id: str
+    unit_price: float
+    currency: str
+    effective_from: datetime
+    effective_to: datetime | None
+
+
+@dataclass(frozen=True)
+class InventoryAmount:
+    """ERP/财务库存金额数据。"""
+    amount_id: str
+    sku_id: str
+    warehouse_id: str
+    amount: float
+    currency: str
+    snapshot_date: datetime
+
+
+@dataclass(frozen=True)
+class WarehouseInventory:
+    """WMS 仓库库存数据。"""
+    inventory_id: str
+    warehouse_id: str
+    sku_id: str
+    qty: float
+    unit_cost: float
+    total_value: float
+    last_updated: datetime
+
+
+@dataclass(frozen=True)
+class InventoryTransaction:
+    """WMS 出入库流水数据模型。"""
+    transaction_id: str       # 流水唯一标识 ID（通常由系统自动生成，如 UUID）
+    warehouse_id: str         # 发生业务的仓库 ID
+    sku_id: str               # 发生业务的 SKU ID
+    transaction_type: str     # 业务类型枚举（例如：'INBOUND' 入库, 'OUTBOUND' 出库, 'TRANSFER' 调拨）
+    qty: float                # 变动数量（建议：入库为正数，出库为负数，或配合 type 字段区分）
+    unit_cost: float          # 商品单位成本（用于计算本次流水的库存总价值变动）
+    transaction_date: datetime# 业务发生时间（精确到秒/毫秒，用于对账和先进先出 FIFO 计算）
+    reference_doc: str | None # 关联的单据号（如采购单号 PO-xxx、出库单号 SO-xxx，便于追溯溯源）
+
+
+@dataclass(frozen=True)
+class DemandForecast:
+    """计划/BI 需求预测数据。"""
+    forecast_id: str
+    sku_id: str
+    warehouse_id: str
+    forecast_date: datetime
+    horizon_days: int
+    forecast_qty: float
+    confidence_level: float
+    method: str
+
+
+@dataclass(frozen=True)
+class ReplenishmentParam:
+    """计划/BI 补货参数数据。"""
+    param_id: str
+    sku_id: str
+    warehouse_id: str | None
+    min_order_qty: float
+    max_order_qty: float
+    order_interval_days: int
+    safety_stock_days: float
+    lead_time_days: int
+
+
+@dataclass(frozen=True)
+class SalesSignal:
+    """POS/订单系统动销信号。"""
+    signal_id: str
+    sku_id: str
+    store_id: str | None
+    warehouse_id: str
+    date: datetime
+    sales_qty: float
+    sales_amount: float
+    avg_price: float
+
+
+@dataclass(frozen=True)
+class StoreDemand:
+    """POS/订单系统门店需求信号。"""
+    demand_id: str
+    store_id: str
+    sku_id: str
+    date: datetime
+    demand_qty: float
+    demand_amount: float
+    status: str
+
+
+@dataclass(frozen=True)
+class InventoryBudget:
+    """财务库存预算数据。"""
+    budget_id: str
+    category_id: str | None
+    warehouse_id: str | None
+    budget_amount: float
+    budget_currency: str
+    actual_amount: float | None
+    period_start: datetime
+    period_end: datetime
+
+
+@dataclass(frozen=True)
+class CapitalOccupancy:
+    """财务资金占用数据。"""
+    occupancy_id: str
+    sku_id: str | None
+    warehouse_id: str | None
+    category_id: str | None
+    amount: float
+    currency: str
+    rate: float
+    calculation_date: datetime
+
+# TODO 诊断服务只认此接口！
 class GraphRepository(ABC):
-    """MVP本体化诊断数据的读写边界。
-    目前仅包含最核心的Ontology数据和动作回执接口，后续可根据需要扩展。
-    """
+    """Read/write boundary for xHawk demo supply-chain ontology data.
+    xHawk 演示供应链本体数据的读写边界。"""
 
     @abstractmethod
     def latest_snapshot_id(self) -> str:
+        """返回当前 repository 可用的最新快照 ID。"""
         raise NotImplementedError
 
     @abstractmethod
     def categories(self) -> list[Category]:
+        """读取品类主数据。"""
         raise NotImplementedError
 
     @abstractmethod
     def warehouses(self) -> list[Warehouse]:
+        """读取仓库主数据。"""
         raise NotImplementedError
 
     @abstractmethod
     def skus(self) -> list[Sku]:
+        """读取 SKU 主数据。"""
         raise NotImplementedError
 
     @abstractmethod
     def inventory_positions(self, warehouse_scope: list[str] | None = None) -> list[InventoryPosition]:
+        """读取库存位置快照，可按仓库范围过滤。"""
         raise NotImplementedError
 
     @abstractmethod
@@ -104,265 +291,113 @@ class GraphRepository(ABC):
         sku_ids: list[str] | None = None,
         warehouse_ids: list[str] | None = None,
     ) -> list[BatchLot]:
+        """读取批次数据，可按 SKU 和仓库过滤。"""
         raise NotImplementedError
 
     @abstractmethod
     def write_action_receipts(self, action_payloads: list[dict]) -> list[dict]:
+        """写入或模拟提交动作，并返回动作中心回执。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def purchase_orders(
+        self, sku_ids: list[str] | None = None, warehouse_ids: list[str] | None = None
+    ) -> list[PurchaseOrder]:
+        """读取 ERP 采购订单，可按 SKU 和仓库过滤。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def purchase_prices(self, sku_ids: list[str] | None = None) -> list[PurchasePrice]:
+        """读取 ERP 采购价格，可按 SKU 过滤。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def inventory_amounts(self, warehouse_ids: list[str] | None = None) -> list[InventoryAmount]:
+        """读取库存金额数据，可按仓库过滤。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def warehouse_inventories(self, warehouse_ids: list[str] | None = None) -> list[WarehouseInventory]:
+        """读取 WMS 仓库库存数据，可按仓库过滤。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def inventory_transactions(
+        self, warehouse_ids: list[str] | None = None, sku_ids: list[str] | None = None
+    ) -> list[InventoryTransaction]:
+        """读取 WMS 出入库流水，可按仓库和 SKU 过滤。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def demand_forecasts(
+        self, sku_ids: list[str] | None = None, warehouse_ids: list[str] | None = None
+    ) -> list[DemandForecast]:
+        """读取计划/BI 需求预测，可按 SKU 和仓库过滤。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def replenishment_params(self, sku_ids: list[str] | None = None) -> list[ReplenishmentParam]:
+        """读取计划/BI 补货参数，可按 SKU 过滤。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def sales_signals(
+        self, sku_ids: list[str] | None = None, warehouse_ids: list[str] | None = None
+    ) -> list[SalesSignal]:
+        """读取 POS/订单动销信号，可按 SKU 和仓库过滤。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def store_demands(self, store_ids: list[str] | None = None, sku_ids: list[str] | None = None) -> list[StoreDemand]:
+        """读取门店需求信号，可按门店和 SKU 过滤。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def inventory_budgets(self) -> list[InventoryBudget]:
+        """读取财务库存预算。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def capital_occupancies(self, warehouse_ids: list[str] | None = None) -> list[CapitalOccupancy]:
+        """读取财务资金占用，可按仓库过滤。"""
         raise NotImplementedError
 
 
-# TODO: HTTP接口适配器
-class RemoteOntologyRepository(GraphRepository):
-    """预留的HTTP接口适配器，
-    专为MVP之后的数据平台集成设计。
-    HTTP调用是可选的，因此在MVP运行期间repository_type=remote可以正常工作。"""
-
-    def __init__(
-        self,
-        base_url: str,
-        api_key: str,
-        tenant_id: str,
-        fallback: GraphRepository | None = None,
-        use_http: bool = False,
-        timeout_seconds: float = 3.0,
-    ) -> None:
-        self.base_url = base_url.rstrip("/")
-        self.api_key = api_key
-        self.tenant_id = tenant_id
-        self.fallback = fallback
-        self.use_http = use_http
-        self.timeout_seconds = timeout_seconds
-
-    def latest_snapshot_id(self) -> str:
-        data = self._try_request_json("GET", "/api/v1/snapshot/latest")
-        if isinstance(data, dict) and data.get("snapshot_id"):
-            return str(data["snapshot_id"])
-        return self._fallback().latest_snapshot_id()
-
-    def categories(self) -> list[Category]:
-        rows = self._try_collection("/api/v1/ontology/categories", self._parse_category)
-        return rows if rows is not None else self._fallback().categories()
-
-    def warehouses(self) -> list[Warehouse]:
-        rows = self._try_collection("/api/v1/ontology/warehouses", self._parse_warehouse)
-        return rows if rows is not None else self._fallback().warehouses()
-
-    def skus(self) -> list[Sku]:
-        rows = self._try_collection("/api/v1/ontology/skus", self._parse_sku)
-        return rows if rows is not None else self._fallback().skus()
-
-    def inventory_positions(self, warehouse_scope: list[str] | None = None) -> list[InventoryPosition]:
-        rows = self._try_collection(
-            "/api/v1/ontology/inventory-positions",
-            self._parse_inventory_position,
-            query={"warehouse_scope": warehouse_scope or []},
-        )
-        return rows if rows is not None else self._fallback().inventory_positions(warehouse_scope)
-
-    def batch_lots(
-        self,
-        sku_ids: list[str] | None = None,
-        warehouse_ids: list[str] | None = None,
-    ) -> list[BatchLot]:
-        rows = self._try_collection(
-            "/api/v1/ontology/batch-lots",
-            self._parse_batch_lot,
-            query={"sku_ids": sku_ids or [], "warehouse_ids": warehouse_ids or []},
-        )
-        return rows if rows is not None else self._fallback().batch_lots(sku_ids, warehouse_ids)
-
-    def write_action_receipts(self, action_payloads: list[dict]) -> list[dict]:
-        data = self._try_request_json("POST", "/api/v1/actions/submit", payload={"actions": action_payloads})
-        if isinstance(data, dict):
-            for key in ("action_receipts", "items", "data", "objects", "results"):
-                value = data.get(key)
-                if isinstance(value, list):
-                    return list(value)
-        if isinstance(data, list):
-            return list(data)
-        return self._fallback().write_action_receipts(action_payloads)
-
-    def _fallback(self) -> GraphRepository:
-        if self.fallback is None:
-            raise RuntimeError("RemoteOntologyRepository requires a fallback when HTTP integration is unavailable.")
-        return self.fallback
-
-    def _try_collection(
-        self,
-        path: str,
-        parser: Any,
-        query: dict[str, Any] | None = None,
-    ) -> list[Any] | None:
-        data = self._try_request_json("GET", path, query=query)
-        if data is None:
-            return None
-        items = self._items_from_response(data)
-        if items is None:
-            return None
-        try:
-            return [parser(self._payload_from_item(item)) for item in items]
-        except (KeyError, TypeError, ValueError):
-            return None
-
-    def _try_request_json(
-        self,
-        method: str,
-        path: str,
-        payload: dict[str, Any] | None = None,
-        query: dict[str, Any] | None = None,
-    ) -> Any | None:
-        if not self.use_http:
-            return None
-        url = urljoin(f"{self.base_url}/", path.lstrip("/"))
-        normalized_query = {"tenant_id": self.tenant_id, **(query or {})}
-        if normalized_query:
-            url = f"{url}?{urlencode(normalized_query, doseq=True)}"
-        body = json.dumps(payload).encode("utf-8") if payload is not None else None
-        headers = {
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-            "X-Tenant-ID": self.tenant_id,
-        }
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
-        request = Request(url, data=body, headers=headers, method=method)
-        try:
-            with urlopen(request, timeout=self.timeout_seconds) as response:
-                raw = response.read()
-        except (OSError, TimeoutError, URLError, ValueError):
-            return None
-        if not raw:
-            return None
-        try:
-            return json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
-            return None
-
-    @staticmethod
-    def _items_from_response(data: Any) -> list[Any] | None:
-        if isinstance(data, list):
-            return data
-        if isinstance(data, dict):
-            for key in ("items", "data", "objects", "results"):
-                value = data.get(key)
-                if isinstance(value, list):
-                    return value
-        return None
-
-    @staticmethod
-    def _payload_from_item(item: Any) -> dict[str, Any]:
-        if isinstance(item, dict) and isinstance(item.get("payload"), dict):
-            return item["payload"]
-        if isinstance(item, dict):
-            return item
-        raise TypeError("Remote ontology item must be a JSON object.")
-
-    @staticmethod
-    def _parse_category(payload: dict[str, Any]) -> Category:
-        return Category(
-            category_id=str(payload["category_id"]),
-            name=str(payload["name"]),
-            role=str(payload.get("role", "Normal")),
-            role_coeff=float(payload.get("role_coeff", 1.0)),
-            target_turnover_days=float(payload.get("target_turnover_days", 0.0)),
-            max_inventory_multiplier=float(payload.get("max_inventory_multiplier", 1.0)),
-        )
-
-    @staticmethod
-    def _parse_warehouse(payload: dict[str, Any]) -> Warehouse:
-        return Warehouse(
-            warehouse_id=str(payload["warehouse_id"]),
-            name=str(payload["name"]),
-            region=str(payload.get("region", "")),
-        )
-
-    @staticmethod
-    def _parse_sku(payload: dict[str, Any]) -> Sku:
-        return Sku(
-            sku_id=str(payload["sku_id"]),
-            name=str(payload["name"]),
-            category_id=str(payload["category_id"]),
-            lifecycle=str(payload.get("lifecycle", "Maturity")),
-            lifecycle_coeff=float(payload.get("lifecycle_coeff", 1.0)),
-            abc_class=str(payload.get("abc_class", "C")),
-            is_core=bool(payload.get("is_core", False)),
-            safety_stock=float(payload.get("safety_stock", 0.0)),
-            reorder_point=float(payload.get("reorder_point", 0.0)),
-            unit_cost=float(payload.get("unit_cost", 0.0)),
-            shelf_life_days=int(payload.get("shelf_life_days", 0)),
-        )
-
-    @staticmethod
-    def _parse_inventory_position(payload: dict[str, Any]) -> InventoryPosition:
-        return InventoryPosition(
-            sku_id=str(payload["sku_id"]),
-            warehouse_id=str(payload["warehouse_id"]),
-            qty=float(payload.get("qty", 0.0)),
-            daily_sales_qty=float(payload.get("daily_sales_qty", 0.0)),
-            in_transit_po_qty=float(payload.get("in_transit_po_qty", 0.0)),
-        )
-
-    @staticmethod
-    def _parse_batch_lot(payload: dict[str, Any]) -> BatchLot:
-        return BatchLot(
-            batch_id=str(payload["batch_id"]),
-            sku_id=str(payload["sku_id"]),
-            warehouse_id=str(payload["warehouse_id"]),
-            qty=float(payload.get("qty", 0.0)),
-            remaining_days=int(payload.get("remaining_days", 0)),
-            fefo_rank=int(payload.get("fefo_rank", 0)),
-        )
-
-
-# TODO: NebulaGraphRepository是为未来的图数据库实现预留的适配器。
-class NebulaGraphRepository(GraphRepository):
-    """预留的Nebula Graph数据库适配器，
-    专为未来的图数据库实现预留。
-    """
-
-    def __init__(self) -> None:
-        try:
-            import nebula3  # noqa: F401
-        except ImportError as exc:
-            raise RuntimeError("nebula3-python is not installed. Use repository_type=mock for MVP runs.") from exc
-
-    def latest_snapshot_id(self) -> str:
-        raise NotImplementedError
-
-    def categories(self) -> list[Category]:
-        raise NotImplementedError
-
-    def warehouses(self) -> list[Warehouse]:
-        raise NotImplementedError
-
-    def skus(self) -> list[Sku]:
-        raise NotImplementedError
-
-    def inventory_positions(self, warehouse_scope: list[str] | None = None) -> list[InventoryPosition]:
-        raise NotImplementedError
-
-    def batch_lots(
-        self,
-        sku_ids: list[str] | None = None,
-        warehouse_ids: list[str] | None = None,
-    ) -> list[BatchLot]:
-        raise NotImplementedError
-
-    def write_action_receipts(self, action_payloads: list[dict]) -> list[dict]:
-        raise NotImplementedError
-
-
-from .mock import MockGraphRepository
+from .nebula import (  # noqa: E402
+    CategorySkuGraph,
+    GraphNodeRef,
+    NebulaGraphQueryRepository,
+    NebulaGraphRepository,
+    RiskActionPath,
+    SkuSupplySignals,
+)
+from .postgres import PostgresGraphRepository  # noqa: E402
 
 __all__ = [
     "BatchLot",
+    "CapitalOccupancy",
     "Category",
+    "CategorySkuGraph",
+    "DemandForecast",
     "GraphRepository",
+    "GraphNodeRef",
+    "InventoryAmount",
     "InventoryPosition",
+    "InventoryTransaction",
     "MVP_ONTOLOGY_MAPPING",
-    "MockGraphRepository",
     "NebulaGraphRepository",
-    "RemoteOntologyRepository",
+    "NebulaGraphQueryRepository",
+    "ONTOLOGY_TAG_ALIASES",
+    "PostgresGraphRepository",
+    "PurchaseOrder",
+    "PurchasePrice",
+    "ReplenishmentParam",
+    "RiskActionPath",
+    "SalesSignal",
+    "SkuSupplySignals",
     "Sku",
+    "StoreDemand",
     "Warehouse",
+    "WarehouseInventory",
+    "standardize_ontology_tag",
 ]

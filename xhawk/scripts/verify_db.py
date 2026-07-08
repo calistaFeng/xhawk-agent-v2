@@ -16,7 +16,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-# 将项目根目录加入 path
+# 将项目目录加入 path，保持与 uvicorn app.main:app 相同的本地运行入口。
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sqlalchemy import text

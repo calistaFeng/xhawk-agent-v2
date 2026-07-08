@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "key": "grade.category.dii_p0",
+      "scope": "GLOBAL",
+      "value": 500,
+      "value_type": "number",
+      "description": "Category DII P0 threshold when short shelf-life SKUs are present."
+    },
+    {
+      "key": "grade.category.dii_p1",
+      "scope": "GLOBAL",
+      "value": 300,
+      "value_type": "number",
+      "description": "Category DII P1 threshold."
+    },
+    {
+      "key": "grade.category.dii_p2",
+      "scope": "GLOBAL",
+      "value": 130,
+      "value_type": "number",
+      "description": "Category DII P2 threshold."
+    },
+    {
+      "key": "shelf.short_life_days",
+      "scope": "GLOBAL",
+      "value": 10,
+      "value_type": "integer",
+      "description": "Short shelf-life boundary in days."
+    },
+    {
+      "key": "shelf.l5_check_max_days",
+      "scope": "GLOBAL",
+      "value": 90,
+      "value_type": "integer",
+      "description": "Maximum shelf-life days that still require L5 batch check for transfer plans."
+    },
+    {
+      "key": "batch.critical_days",
+      "scope": "GLOBAL",
+      "value": 3,
+      "value_type": "integer",
+      "description": "Remaining days threshold that triggers critical batch disposition."
+    },
+    {
+      "key": "batch.sellthrough_min_prob",
+      "scope": "GLOBAL",
+      "value": 0.5,
+      "value_type": "number",
+      "description": "Minimum acceptable sell-through probability."
+    },
+    {
+      "key": "batch.prob_base_turnover",
+      "scope": "GLOBAL",
+      "value": 12,
+      "value_type": "number",
+      "description": "Base turnover divisor used by the sell-through probability estimate."
+    },
+    {
+      "key": "overstock.severe_multiplier",
+      "scope": "GLOBAL",
+      "value": 8.0,
+      "value_type": "number",
+      "description": "Turnover multiplier that marks severe SKU overstock."
+    },
+    {
+      "key": "turnover.no_sales_sentinel",
+      "scope": "GLOBAL",
+      "value": 999.0,
+      "value_type": "number",
+      "description": "Fallback turnover days when daily sales is zero."
+    },
+    {
+      "key": "dii.scale_factor",
+      "scope": "GLOBAL",
+      "value": 100,
+      "value_type": "number",
+      "description": "Scale factor for DII calculation."
+    },
+    {
+      "key": "longtail.abc_class",
+      "scope": "GLOBAL",
+      "value": "C",
+      "value_type": "string",
+      "description": "ABC class treated as long-tail."
+    },
+    {
+      "key": "transfer.transport_cost_rate",
+      "scope": "GLOBAL",
+      "value": 0.04,
+      "value_type": "number",
+      "description": "Transport cost rate used by transfer economics."
+    },
+    {
+      "key": "transfer.shortage_loss_rate",
+      "scope": "GLOBAL",
+      "value": 0.22,
+      "value_type": "number",
+      "description": "Avoided shortage loss rate used by transfer economics."
+    },
+    {
+      "key": "transfer.hours_nearby",
+      "scope": "GLOBAL",
+      "value": 8.0,
+      "value_type": "number",
+      "description": "Transfer hours for nearby warehouse routes."
+    },
+    {
+      "key": "transfer.hours_distant",
+      "scope": "GLOBAL",
+      "value": 12.0,
+      "value_type": "number",
+      "description": "Transfer hours for distant warehouse routes."
+    },
+    {
+      "key": "transfer.nearby_warehouse_list",
+      "scope": "GLOBAL",
+      "value": ["SH001", "NJ001"],
+      "value_type": "array",
+      "description": "Warehouses treated as nearby for demo transfer planning."
+    },
+    {
+      "key": "batch.clearance_days",
+      "scope": "GLOBAL",
+      "value": 2,
+      "value_type": "integer",
+      "description": "Remaining days threshold for clearance disposition."
+    },
+    {
+      "key": "batch.clearance_discount",
+      "scope": "GLOBAL",
+      "value": 0.5,
+      "value_type": "number",
+      "description": "Clearance discount rate."
+    },
+    {
+      "key": "batch.promo_prob_threshold",
+      "scope": "GLOBAL",
+      "value": 0.3,
+      "value_type": "number",
+      "description": "Probability threshold for moderate promotion."
+    },
+    {
+      "key": "batch.promo_moderate_discount",
+      "scope": "GLOBAL",
+      "value": 0.7,
+      "value_type": "number",
+      "description": "Moderate promotion discount rate."
+    },
+    {
+      "key": "batch.promo_light_discount",
+      "scope": "GLOBAL",
+      "value": 0.9,
+      "value_type": "number",
+      "description": "Light promotion discount rate."
+    },
+    {
+      "key": "batch.fefo_transfer_min_rank",
+      "scope": "GLOBAL",
+      "value": 2,
+      "value_type": "integer",
+      "description": "FEFO rank threshold for transfer whitelist batches."
+    },
+    {
+      "key": "benefit.l1_drill_cash_release_rate",
+      "scope": "GLOBAL",
+      "value": 0.35,
+      "value_type": "number",
+      "description": "Expected cash release rate for L1 drill-down action."
+    },
+    {
+      "key": "benefit.l3_risk_reduction_rate",
+      "scope": "GLOBAL",
+      "value": 0.45,
+      "value_type": "number",
+      "description": "Expected risk reduction rate for L3 overstock actions."
+    },
+    {
+      "key": "benefit.l5_promo_loss_reduction",
+      "scope": "GLOBAL",
+      "value": 0.4,
+      "value_type": "number",
+      "description": "Expected remaining loss ratio after L5 promotion."
+    },
+    {
+      "key": "benefit.l5_recovered_value_rate",
+      "scope": "GLOBAL",
+      "value": 0.6,
+      "value_type": "number",
+      "description": "Recovered value rate for L5 promotion."
+    },
+    {
+      "key": "sim.default_horizon_days",
+      "scope": "GLOBAL",
+      "value": 7,
+      "value_type": "number",
+      "description": "Default simulation horizon in days."
+    },
+    {
+      "key": "sim.default_discount",
+      "scope": "GLOBAL",
+      "value": 0.7,
+      "value_type": "number",
+      "description": "Default simulation promotion discount."
+    },
+    {
+      "key": "sim.loss_normalization_days",
+      "scope": "GLOBAL",
+      "value": 14,
+      "value_type": "number",
+      "description": "Loss normalization denominator in simulation."
+    },
+    {
+      "key": "sim.promo_recovery_max_rate",
+      "scope": "GLOBAL",
+      "value": 1.2,
+      "value_type": "number",
+      "description": "Promotion recovery max-rate coefficient."
+    },
+    {
+      "key": "sim.promo_recovery_cap",
+      "scope": "GLOBAL",
+      "value": 0.8,
+      "value_type": "number",
+      "description": "Promotion recovery cap."
+    },
+    {
+      "key": "sim.promo_recovery_floor",
+      "scope": "GLOBAL",
+      "value": 0.1,
+      "value_type": "number",
+      "description": "Promotion recovery floor."
+    },
+    {
+      "key": "sim.transfer_unit_benefit",
+      "scope": "GLOBAL",
+      "value": 3200,
+      "value_type": "number",
+      "description": "Average benefit per transfer plan in simulation."
+    }
+  ]
+}

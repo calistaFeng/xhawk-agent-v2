@@ -41,7 +41,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 当前项目进度概览：MVP阶段
 
-xHawk 是一个面向 Dify 的供应链库存诊断 FastAPI 服务。当前 MVP 默认使用内置 mock 本体数据，提供 L1-L5 多级诊断、what-if 仿真和动作提交回执接口。主要代码位于 [xhawk/](xhawk/)，仓库根目录本身只放项目级配置。
+xHawk 是一个面向 Dify 的供应链库存诊断 FastAPI 服务。当前 MVP 默认使用 PostgreSQL 本体镜像（realistic ontology mirror）读取更接近真实业务的供应链事实数据；PostgreSQL 在本地演示中作为 ODS/数据湖仓替身，NebulaGraph 作为后续知识图谱/关系图谱层预留。服务提供 L1-L5 多级诊断、what-if 仿真和动作提交回执接口。主要代码位于 [xhawk/](xhawk/)，仓库根目录本身只放项目级配置。
 
 ## 常用命令
 
@@ -145,10 +145,11 @@ docker compose -f xhawk/infrastructure/docker/docker-compose.yml down
 
 ### 数据访问边界
 
-- [xhawk/app/repository/__init__.py](xhawk/app/repository/__init__.py) 定义本体数据 dataclass、`GraphRepository` 抽象接口、`RemoteOntologyRepository` 和预留的 `NebulaGraphRepository`。
-- [xhawk/app/repository/mock.py](xhawk/app/repository/mock.py) 是 MVP 默认数据源，包含演示用固定快照、品类、仓库、SKU、库存位置和批次数据。
+- [xhawk/app/repository/__init__.py](xhawk/app/repository/__init__.py) 定义本体数据 dataclass、`GraphRepository` 抽象接口、`MockGraphRepository` 和 `PostgresGraphRepository`。
+- [xhawk/app/repository/postgres.py](xhawk/app/repository/postgres.py) 是当前默认数据源，从 PostgreSQL `aquilair_object.payload` 读取本体化对象并映射为 repository dataclass；PostgreSQL 在 MVP 中作为本地 ODS/数据湖仓替身。
+- [xhawk/app/repository/mock.py](xhawk/app/repository/mock.py) 保留为离线测试/回归数据源，包含演示用固定快照、品类、仓库、SKU、库存位置和批次数据。
 - `MVP_ONTOLOGY_MAPPING` 明确了 Repository 对象到 SCM 本体对象的映射：Category→ProductCategory、Warehouse→OrgWarehouse、Sku→SKU、InventoryPosition→OnhandInventory、BatchLot→Lot。
-- `repository_type` 默认是 `mock`。`remote` 会使用 `RemoteOntologyRepository`，默认 `remote_repository_http_enabled=false` 时回退到 mock；`nebula` 只是预留适配器；`postgres` 当前在 [xhawk/app/main.py](xhawk/app/main.py) 中会抛出保留用途错误。
+- `repository_type` 默认是 `postgres`，可显式设置为 `mock` 用于离线测试；NebulaGraph 是后续知识图谱/关系图谱层预留，本次不作为运行依赖。
 
 ### 配置和数据库
 
@@ -192,3 +193,14 @@ docker compose -f xhawk/infrastructure/docker/docker-compose.yml down
 - 避免无关重构、全局格式化和批量改名。保持变更小而可验证。
 - 项目中已有中文文档和注释，新文档使用 UTF-8 中文；代码标识符、命令、路径保持英文。
 - 开发过程的记忆上下文
+- 先读代码和测试，再修改实现。
+- API 层保持在 `app/api/v1/endpoints/` 结构中，业务逻辑放到 `app/services/` 层。
+- Pydantic schema 与 ORM model 不要混用：API schema 主要在 `app/schemas/`，数据库模型在 `app/orm/`。
+- **计算函数必须放入 `app/services/method_provider.py`**，不要在 `DiagnosisService` 中直接实现计算逻辑。
+- **业务规则必须通过 `RuleResolver` 读取**，不要在代码中硬编码阈值或系数。
+- 修改诊断、simulation、calc 或 action submit 行为时，优先补充或更新 `xhawk/tests/` 下的测试。
+- 不要提交真实密钥、token、数据库密码或本地私有配置；如需示例配置，优先改 `.env.example`。
+- 避免无关重构、全局格式化和批量改名。保持变更小而可验证。
+- 项目中已有中文文档和注释，新文档使用 UTF-8 中文；代码标识符、命令、路径保持英文。
+- 开发新代码和模块时，在代码和模块中进行必要的中文注释。
+- 已完成的开发阶段必须留痕到 `Development traces` 层下，生成 `.md` 文件

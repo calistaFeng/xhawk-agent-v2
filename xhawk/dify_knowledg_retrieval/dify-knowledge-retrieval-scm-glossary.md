@@ -5,7 +5,7 @@
 ## 使用边界
 
 - 本文档中的实体和字段说明用于解释，不用于生成新的业务事实。
-- 当前演示样例来自 `MockGraphRepository`，真实数据接入后应以 `RemoteOntologyRepository` 或工具返回为准。
+- 当前演示样例默认来自 `PostgresGraphRepository` 读取的 PostgreSQL realistic ontology mirror；知识库只解释字段含义，诊断事实仍以工具返回为准。NebulaGraph 是后续知识图谱/关系图谱层。
 - 如果工具返回的 SKU、仓库、批次、动作 ID 与本文示例不同，以工具返回或 `current_tool_result_text` 为准。
 - 如果知识库内容与 `current_tool_result_text` 冲突，以 `current_tool_result_text` 为准。
 - 不要用本文档中的示例 ID、示例批次、示例日期或示例金额补造工具未返回的数据。

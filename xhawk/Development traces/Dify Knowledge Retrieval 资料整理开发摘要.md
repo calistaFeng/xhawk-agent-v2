@@ -1,8 +1,9 @@
-# 4、Dify Knowledge Retrieval 资料整理开发摘要
+
+# 3、Dify Knowledge Retrieval 资料开发摘要
 
 ## 本轮目标
 
-本轮目标是在 xHawk Dify Chatflow MVP 已完成封版、后端回归、smoke script、Dify Preview 6 轮回放和 DSL 备份之后，补充 Dify Knowledge Retrieval 可导入资料。
+本轮目标是在 xHawk Dify Chatflow MVP 已完成封版后，补充 Dify Knowledge Retrieval 可导入资料。
 
 Knowledge Retrieval 的定位是解释性知识库：
 
@@ -20,26 +21,17 @@ Knowledge Retrieval 的定位是解释性知识库：
   - 覆盖 L1-L5 诊断规则。
   - 说明 L1 全局、L2 品类、L3 SKU、L4 调拨、L5 批次效期、Simulation 和 Action Submit 的规则边界。
   - 强调知识库不能覆盖工具返回结果。
-
 - `docs/dify-knowledge-retrieval-metrics.md`
 
   - 覆盖全局、品类、SKU、调拨、批次、仿真、动作提交指标口径。
   - 说明公式和当前实现参数。
   - 明确禁止 LLM 根据知识库重新计算或改写工具返回数值。
-
 - `docs/dify-knowledge-retrieval-scm-glossary.md`
 
   - 以 `Guidance Document【项目指导文档】/SCM本体属性定义表.xlsx` 为 SCM 字段说明权威来源。
   - 覆盖 ProductCategory、SKU、OrgWarehouse、OnhandInventory、Lot、RiskEvent、ActionRecommendation、KPI、ActionType 和物理表字段来源。
   - 记录 MVP 演示实体：`CAT-FRUIT`、`MAT-FR-005`、`SH001`、`NJ001`、水蜜桃批次等。
   - 明确示例 ID 只能作为演示解释，不可补造工具未返回事实。
-
-- `docs/dify-canvas-node-spec.md`
-
-  - 已更新 Knowledge Retrieval 章节。
-  - 新增推荐导入的三份知识库文档。
-  - 固定 `Query={{sys.query}}`、Top K=5、Score threshold=0.45，并新增 Reason Card 使用边界。
-
 - `dify/templates/_xHawk Supply Chain Diagnosis MVP.yml`
 
   - 在 `Classify xHawk Route` 和 `IF/ELSE Tool Router` 之间新增 Knowledge Retrieval 节点。
@@ -55,39 +47,32 @@ Knowledge Retrieval 的定位是解释性知识库：
   - SCM 字段说明权威来源。
   - `02. 属性定义表（608更新）` 优先于旧属性表。
   - `03. 关系 Link （608更新）` 优先于旧关系表。
-
 - `app/diagnostics.py`
 
   - 当前 L1-L5、simulation 的真实运行逻辑。
   - L1 状态判定、L2 品类 DII、L3 SKU 超储/缺货、L4 调拨净收益、L5 批次售完概率和仿真方案表均以此为准。
-
 - `app/models.py`
 
   - API 请求/响应结构。
   - `Severity`、`DiagnosisStatus`、`ActionType` 等枚举。
   - `RiskEvent`、`ActionRecommendation`、`TransferPlan`、`BatchCorrection`、`SimulationResponse` 等对象字段。
-
 - `app/repository/__init__.py`
 
   - Repository dataclass 字段定义。
   - MVP 本体对象映射：Category -> ProductCategory、Warehouse -> OrgWarehouse、Sku -> SKU、InventoryPosition -> OnhandInventory、BatchLot -> Lot。
-
-- `app/repository/mock.py`
+- `app/repository/` 历史演示数据源
 
   - MVP 演示数据源。
   - 品类、SKU、仓库、批次和动作回执示例。
   - 水果品类 `CAT-FRUIT`、水蜜桃 SKU `MAT-FR-005` 和水蜜桃批次示例均来自此文件。
-
 - `interface-contracts.md`
 
   - 接口职责和请求/响应语义。
   - 用于补充 Dify 文档中的 API 语义描述。
-
 - `ontology-rules-blueprint.md`
 
   - 规则治理蓝图。
   - 其中 `RuleResolver`、OntologyRule、占位待标定系数等内容标注为未来治理方向，不能写成当前已经上线能力。
-
 - `docs/dify-canvas-node-spec.md`
 
   - Dify 画布接入边界。
@@ -116,14 +101,6 @@ Dify Knowledge Retrieval 接入后，必须遵循以下边界：
 ## Dify 接入建议
 
 ### 1. Knowledge Base 导入
-
-建议将以下 3 份文档导入同一个 Dify Knowledge Base：
-
-```text
-docs/dify-knowledge-retrieval-rules.md
-docs/dify-knowledge-retrieval-metrics.md
-docs/dify-knowledge-retrieval-scm-glossary.md
-```
 
 知识库名称：
 
@@ -169,21 +146,6 @@ Output variable=knowledge_context_text
 ```
 
 ## 验收步骤
-
-### 静态验收
-
-- 确认 3 份 Knowledge Retrieval 文档存在：
-
-```text
-docs/dify-knowledge-retrieval-rules.md
-docs/dify-knowledge-retrieval-metrics.md
-docs/dify-knowledge-retrieval-scm-glossary.md
-```
-
-- 确认字段名与 `app/models.py` 保持一致。
-- 确认规则和公式与 `app/diagnostics.py` 当前实现一致。
-- 确认 MVP 示例 ID 与 `app/repository/mock.py` 保持一致。
-- 确认没有写入工具未返回的业务事实。
 
 ### Dify Knowledge Retrieval 验收
 

@@ -1,21 +1,24 @@
-"""#TODO: SQLAlchemy ORM 模型：本体对象"""
+"""SQLAlchemy ORM 模型：本体对象、风险事件、动作建议和沙箱分支。"""
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text, Uuid
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+PG_UUID = Uuid
 
 
 class Base(DeclarativeBase):
-    """ORM Base Class"""
+    """所有 ORM 模型的声明式基类。"""
+
     pass
 
-"""通用对象表:承载所有业务对象(库存、SKU、仓库等)"""
+
 class AquilairObject(Base):
+    """通用本体对象表，承载库存、SKU、仓库等业务对象的 JSON payload。"""
     __tablename__ = "aquilair_object"
 
     object_id: Mapped[uuid.UUID] = mapped_column(
@@ -29,20 +32,24 @@ class AquilairObject(Base):
     is_branch: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     branch_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
     )
 
     def __repr__(self) -> str:
         return f"<AquilairObject {self.object_type}:{self.pk_biz}>"
 
 
-"""风险事件表"""
+AquilaObject = AquilairObject
+
+
 class RiskEvent(Base):
+    """风险事件表，用于沉淀诊断服务识别出的业务风险。"""
+
     __tablename__ = "risk_event"
 
     event_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -56,22 +63,23 @@ class RiskEvent(Base):
     reason_card: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     event_metadata: Mapped[dict[str, Any]] = mapped_column("metadata", JSON, default=dict)
     opened_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
     )
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
     )
 
     def __repr__(self) -> str:
         return f"<RiskEvent {self.event_type}:{self.severity}>"
 
 
-"""动作推荐表"""
 class ActionRecommendation(Base):
+    """动作推荐表，用于记录待审批、已提交或仿真中的行动方案。"""
+
     __tablename__ = "action_recommendation"
 
     action_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -100,20 +108,21 @@ class ActionRecommendation(Base):
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
     )
 
     def __repr__(self) -> str:
         return f"<ActionRecommendation {self.action_type}:{self.status}>"
 
 
-"""沙箱分支表"""
 class SandboxBranch(Base):
+    """沙箱分支表，用于支撑 what-if 仿真和分支数据隔离。"""
+
     __tablename__ = "sandbox_branch"
 
     branch_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -124,7 +133,7 @@ class SandboxBranch(Base):
     created_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     parent_event_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
     merged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     discarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -1,0 +1,2 @@
+"""Starship Agent skill assets."""
+

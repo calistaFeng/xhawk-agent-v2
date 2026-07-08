@@ -10,7 +10,7 @@
 
 - FastAPI 诊断服务：L1-L5、Simulation、Actions Submit。
 - Dify Chatflow：参数抽取、路由、Knowledge Retrieval、OpenAPI Tool 调用、Reason Card、Answer。
-- Repository 数据边界：默认 `MockGraphRepository`，后续通过 `RemoteOntologyRepository` 接入远端本体数据。
+- Repository 数据边界：`PostgresGraphRepository` 读取 PostgreSQL realistic ontology mirror，作为事实数据源和 NebulaGraph 投影源；`NebulaGraphQueryRepository` 负责只读图谱关系查询，并由 `OntologyService` 组装 Context Pack。远端本体平台接入需新增独立 repository 或同步适配器。
 
 尚未落地的是：
 
@@ -27,7 +27,7 @@
 |---|---|
 | 工具事实优先 | 当前库存、金额、DII、SKU、仓库、批次、风险等级、动作建议必须来自 FastAPI Tool 返回或会话变量。 |
 | 知识库只解释 | Dify Knowledge Base 只解释规则、指标、字段和 SOP，不生成当前业务事实。 |
-| 动作提交不等于执行完成 | `SUBMITTED` 只能解释为提交回执或提交到模拟 Action Center，不代表 ERP/WMS/WMS/TMS 已执行完成。 |
+| 动作提交不等于执行完成 | `SUBMITTED` 只能解释为提交回执或提交到模拟 Action Center，不代表 ERP/WMS/TMS 已执行完成。 |
 
 ### 1.3 Agent 与现有 MVP 的关系
 
@@ -40,20 +40,47 @@
 | 补给通 | `diagnose_l4` / `diagnose_l5` | 调拨/批次/FEFO Agent |
 | 知行者 | ACTION_CONFIRM + `submit_actions` | 审批与回写 Agent |
 
+### 1.4 三层终极目标能力架构
+
+xHawk 的长期目标按“认知层、决策层、执行层”演进。三层能力不是替代 6 个 Agent，而是定义 6 个 Agent 的能力分工和阶段化路线。
+
+| 能力层 | 回答的问题 | 主要能力 | 主责 Agent |
+|---|---|---|---|
+| 认知层（AI 分析） | 发生了什么、为什么发生、未来可能怎样？ | 销售速率计算、需求预测、安全库存计算、多因子需求感知（天气/节日/竞品/促销） | 库存通、远见者 |
+| 决策层（AI 推理） | 应该采取什么方案、方案优先级如何、风险如何取舍？ | 智能补货建议、分仓策略优化、滞销品识别、调仓指令生成 | 星航者、采购通、补给通 |
+| 执行层（AI 行动） | 谁审批、怎么提交、执行状态如何回流、收益如何确认？ | 自动提交采购单、预警通知推送、补货计划报告生成、异常事件自动标记 | 知行者 |
+
+能力到 Agent 的映射：
+
+| 能力层 | 能力 | 主责 Agent | 辅助 Agent | 工具 / 数据 |
+|---|---|---|---|---|
+| 认知层 | 销售速率计算 | 库存通 | 远见者 | Method Provider、销售出库表 |
+| 认知层 | 需求预测 | 远见者 | 星航者 | 历史销量、统计预测模型、外部因子 |
+| 认知层 | 安全库存计算 | 库存通 | 远见者 | 服务水平、波动率、补货周期 |
+| 认知层 | 多因子需求感知 | 远见者 | 星航者 | 天气、节日、促销、竞品、宏观数据 |
+| 决策层 | 智能补货建议 | 星航者 | 库存通、远见者、采购通 | Replenishment Policy |
+| 决策层 | 分仓策略优化 | 补给通 | 星航者、库存通 | 仓网约束、库存分布 |
+| 决策层 | 滞销品识别 | 库存通 | 远见者 | 周转、生命周期、销量趋势 |
+| 决策层 | 调仓指令生成 | 补给通 | 知行者 | TransferPlan、FEFO、净收益 |
+| 执行层 | 自动提交采购单 | 知行者 | 采购通 | ERP Adapter、审批状态 |
+| 执行层 | 预警通知推送 | 知行者 | 星航者 | 飞书/企业微信 Adapter |
+| 执行层 | 补货计划报告生成 | 星航者 | 库存通、远见者、采购通 | Report Generator |
+| 执行层 | 异常事件自动标记 | 库存通 / 星航者 | 知行者 | RiskEvent、ActionExecutionLog |
+
 ## 2. 6 个核心 Agent 边界矩阵
 
 | Agent | 核心问题 | 负责层级 | 职责 | 非职责 | MVP 实现方式 |
 |---|---|---|---|---|---|
-| 星航者 | “现在应该走哪条诊断/方案路径，最终如何收敛？” | 全局编排、Explain、Reason Card | 任务分解、路由判断、冲突收敛、方案排序、最终回答组织 | 不重算 DII/净收益/FEFO；不编造工具未返回事实；不直接执行动作 | Chatflow Router + LLM Reason Card |
-| 库存通 | “库存异常在哪里，严重程度如何？” | L1-L3 | 全局、品类、SKU 级库存诊断；输出 RiskEvent 和 ActionRecommendation 候选 | 不做批次效期穿透；不提交动作；不判断 ERP/WMS 执行状态 | L1/L2/L3 Tool Node |
-| 远见者 | “需求、预测偏差、生命周期是否解释了风险？” | 预测/需求解释，辅助 L1-L3/SIM | 解释预测偏差、需求趋势、生命周期、保供风险 | 不生成库存事实；不替代诊断工具；无预测工具时必须说明证据不足 | MVP 先作为 Reason Card 维度 |
-| 采购通 | “采购侧还能做什么干预？” | L3 动作空间、采购方案 | 在途 PO 检查、停采/减采/采购参数调整建议 | 不直接改采购单；不绕过审批；不声称 PO 已冻结 | MVP 复用 L3 动作建议 |
-| 补给通 | “能不能调拨、调拨是否值得、批次是否可执行？” | L4-L5 | 仓间水位、调拨净收益、FEFO、批次效期、L5 反向修正 L4 | 不提交动作；不宣称调拨已执行；不绕过批次校验 | L4/L5 Tool Node |
-| 知行者 | “哪些动作已确认提交，下一步是什么？” | ACTION / Human Input | 二次确认、动作提交、回执解释、等待执行系统回流 | 不生成新的业务方案；不把 `SUBMITTED` 解释成执行完成；不绕过人工确认 | ACTION_CONFIRM + `submit_actions` |
+| 星航者 | “用户目标如何拆解、应调度哪些 Agent、最终如何收敛？” | 全局编排、任务规划、Explain、Reason Card | 理解目标、任务分解、Agent 调度、冲突收敛、方案排序、最终回答组织 | 不重算 DII/净收益/FEFO；不编造工具未返回事实；不越过知行者直接执行动作 | Chatflow Router + LLM Reason Card；后续升级为 Planning/Aggregator Agent |
+| 库存通 | “库存异常在哪里，严重程度如何？” | 认知层、L1-L3 | 全局、品类、SKU 级库存诊断；销售速率/安全库存等确定性指标解释；输出 RiskEvent 和 ActionRecommendation 候选 | 不做批次效期穿透；不提交动作；不判断 ERP/WMS 执行状态 | L1/L2/L3 Tool Node |
+| 远见者 | “未来需求、预测偏差、生命周期和外部因素是否解释了风险？” | 认知层、预测/需求解释，辅助 L1-L3/SIM | 需求预测、不确定性量化、外部因子感知、生命周期判断、保供风险评估、证据链解释 | 不生成库存事实；不替代诊断工具；无预测/外部因子数据时必须输出 `missing_evidence` | MVP 先作为 Reason Card 维度；近期接统计预测 Method Provider |
+| 采购通 | “采购侧还能做什么干预？” | 决策层、L3 动作空间、采购方案 | 在途 PO 检查、停采/减采/采购参数调整建议、采购执行风险提示 | 不直接改采购单；不绕过审批；不声称 PO 已冻结或已执行 | MVP 复用 L3 动作建议 |
+| 补给通 | “能不能调拨、调拨是否值得、批次是否可执行？” | 决策层、L4-L5 | 仓间水位、调拨净收益、FEFO、批次效期、L5 反向修正 L4、调仓指令候选生成 | 不提交动作；不宣称调拨已执行；不绕过批次校验 | L4/L5 Tool Node |
+| 知行者 | “哪些动作已确认提交，下一步状态是什么？” | 执行层、ACTION / Human Input | 二次确认、动作提交、回执解释、审批/ERP/WMS/TMS 状态机设计、等待执行系统回流 | 不生成新的业务方案；不把 `SUBMITTED` 解释成执行完成；不绕过人工确认或外部系统证据 | ACTION_CONFIRM + `submit_actions`；后续接审批与回写 Adapter |
 
 ## 3. 通用输入输出 Schema
 
-本节用 JSON Schema 风格描述 Agent 协议。当前不要求立即转为 Pydantic 代码，但字段应尽量映射现有 `app/models.py`。
+本节用 JSON Schema 风格描述 Agent 协议。当前不要求立即转为 Pydantic 代码，但字段应尽量映射现有 `app/schemas/`；`app/models.py` 只是历史兼容入口。
 
 ### 3.1 `AgentTaskEnvelope`
 
@@ -103,7 +130,7 @@
 
 ```json
 {
-  "snapshot_id": "SNAP-20260608-MOCK",
+  "snapshot_id": "SNAP-20260702-POSTGRES-REALISTIC",
   "warehouse_scope": [],
   "category_id": "CAT-FRUIT",
   "sku_ids": ["MAT-FR-005"],
@@ -192,14 +219,80 @@
 
 | 项 | 规格 |
 |---|---|
-| 定位 | 总调度、收敛者、最终 Reason Card 组织者。 |
-| 核心问题 | “当前问题应该走哪个层级？多个专业 Agent 的结论如何收敛？” |
+| 定位 | 总规划 Agent / 任务分解 Agent / 调度 Agent / 决策收敛 Agent。 |
+| 核心问题 | “用户目标如何拆解？应调度哪些专业 Agent？多个 Agent 的证据冲突如何收敛？” |
 | 输入 | 用户问题、Parameter Extractor 输出、Question Classifier 结果、Context Pack、专业 Agent 输出、当前工具结果。 |
-| 输出 | `OrchestratedReasonCard`、最终建议、下一步路由、待确认动作包。 |
+| 输出 | `TaskPlan`、`DecisionSynthesis`、`OrchestratedReasonCard`、最终建议、下一步路由、待确认动作包。 |
 | 可调用工具 | MVP 中不直接调用计算工具；后续可调用 `ontology_query`、`risk_event_create`，但必须引用专业 Agent 或 Method Provider 证据。 |
 | 可用知识 | 规则、指标、字段解释；不得生成事实。 |
 | 非职责 | 不直接重算库存金额、DII、调拨净收益、FEFO；不绕过专业 Agent；不提交动作。 |
 | MVP 实现 | Dify Router + LLM Reason Card。 |
+
+#### `TaskPlan`
+
+星航者首先输出任务规划，用于说明如何拆解用户目标、选择哪些 Agent、每个 Agent 需要回答什么问题。
+
+```json
+{
+  "goal": "降低水果品类高库存风险",
+  "planning_rationale": "用户问题涉及库存异常、需求趋势、采购动作和批次调拨可行性，需要先认知诊断，再决策收敛，最后进入执行确认。",
+  "subtasks": [
+    {
+      "task_id": "T1",
+      "assigned_agent": "库存通",
+      "objective": "识别当前库存异常和风险 SKU",
+      "required_tools": ["diagnose_l1", "diagnose_l2", "diagnose_l3"],
+      "expected_output": "InventoryDiagnosisInsight"
+    },
+    {
+      "task_id": "T2",
+      "assigned_agent": "远见者",
+      "objective": "判断未来需求趋势、预测偏差和生命周期风险",
+      "required_tools": ["method_statistical_forecast"],
+      "expected_output": "ForecastInsight"
+    },
+    {
+      "task_id": "T3",
+      "assigned_agent": "采购通",
+      "objective": "判断停采、减采或采购参数调整空间",
+      "required_tools": ["method_po_in_transit", "method_po_adjustable"],
+      "expected_output": "ProcurementActionProposal"
+    },
+    {
+      "task_id": "T4",
+      "assigned_agent": "补给通",
+      "objective": "判断调拨、FEFO 和批次效期可执行性",
+      "required_tools": ["diagnose_l4", "diagnose_l5"],
+      "expected_output": "ReplenishmentFeasibilityResult"
+    }
+  ],
+  "execution_gate": "所有动作建议必须交给知行者二次确认或审批"
+}
+```
+
+#### `DecisionSynthesis`
+
+```json
+{
+  "recommended_strategy": "先批次校验，再组合促销、调拨和停采动作",
+  "alternatives": [
+    {
+      "strategy_id": "ALT-001",
+      "summary": "只做促销，不做调拨",
+      "tradeoff": "执行简单，但可能无法解决仓间不均衡"
+    }
+  ],
+  "conflicts": [
+    {
+      "agents": ["库存通", "远见者"],
+      "conflict": "当前库存超储，但远见者认为未来需求可能回升",
+      "resolution": "保留补货或停采前置审批，优先使用可逆动作"
+    }
+  ],
+  "risk_tradeoffs": ["现金占用下降 vs 缺货风险上升"],
+  "handoff_to": "知行者"
+}
+```
 
 #### `OrchestratedReasonCard`
 
@@ -207,6 +300,7 @@
 {
   "title": "库存结构性风险诊断",
   "conclusion": "当前存在 P0 结构性库存风险。",
+  "task_plan_ref": "TASK-20260629-001",
   "evidence_chain": [
     {
       "agent": "库存通",
@@ -242,7 +336,7 @@
   "status": "StructuralImbalance",
   "severity": "P0",
   "scope": {
-    "snapshot_id": "SNAP-20260608-MOCK",
+    "snapshot_id": "SNAP-20260702-POSTGRES-REALISTIC",
     "category_id": "CAT-FRUIT",
     "warehouse_scope": []
   },
@@ -260,29 +354,68 @@
 
 | 项 | 规格 |
 |---|---|
-| 定位 | 预测偏差、需求趋势、生命周期风险解释 Agent。 |
-| 核心问题 | “当前库存风险是否由需求下滑、预测偏差或生命周期变化导致？” |
-| 输入 | L1-L3 工具结果、SKU 生命周期字段、未来预测或需求信号。 |
-| 输出 | `ForecastInsight`。 |
-| 可调用工具 | MVP 阶段不新增后端工具；未来接 `method_forecast_bias`、`method_lifecycle`。 |
-| 可用知识 | 生命周期、预测偏差、保供风险解释。 |
-| 非职责 | 不生成当前库存事实；不替代 L1-L5 诊断；证据不足时必须说明不能判断。 |
-| MVP 实现 | Reason Card 中的解释维度，引用当前工具返回字段。 |
+| 定位 | 认知层核心 Agent：需求预测、不确定性量化、外部因子感知、生命周期和保供风险解释。 |
+| 核心问题 | “当前库存风险是否由需求变化、预测偏差、生命周期变化、外部因素或供应风险导致？” |
+| 输入 | L1-L3 工具结果、SKU 生命周期字段、历史销量、预测基线、外部因子、供应商交期和在途信号。 |
+| 输出 | `ForecastInsight`、`StatisticalForecastSummary`、`missing_evidence`。 |
+| 可调用工具 | MVP 阶段不新增后端工具；近期接 `method_statistical_forecast`、`method_forecast_bias`、`method_lifecycle`。 |
+| 可用知识 | 生命周期、预测偏差、统计预测口径、保供风险、外部因子解释。 |
+| 非职责 | 不生成当前库存事实；不替代 L1-L5 诊断；不把缺失外部因素编造成预测结论；证据不足时必须输出 `missing_evidence`。 |
+| MVP 实现 | Reason Card 中的解释维度，引用当前工具返回字段；统计预测作为近期 Method Provider 能力。 |
+
+#### 远见者分阶段能力
+
+| 阶段 | 能力边界 | 数据要求 | 输出要求 |
+|---|---|---|---|
+| 阶段 1：MVP 可解释预测维度 | 只解释生命周期、`daily_sales_qty`、`in_transit_po_qty` 等当前工具已有字段 | L1-L3 工具结果、SKU 生命周期字段 | 缺少历史预测序列、外部因子或供应商交期时，必须输出 `missing_evidence` |
+| 阶段 2：统计预测能力（近期目标） | 移动平均、趋势、标准差、置信区间、MAPE/WAPE/Bias、预测偏差方向 | 历史销量、历史预测、仓库/SKU 粒度时间序列 | 输出可解释统计预测摘要，不输出深度模型结论 |
+| 阶段 3：深度预测模型（长期目标） | LSTM + Transformer 集成、分位数预测 P50/P80/P95、多因子特征融合、供应商交期概率模型 | 外部因子、促销日历、天气、节假日、竞品、供应商履约数据 | 输出模型版本、特征来源、置信区间和漂移监控结果 |
 
 #### `ForecastInsight`
 
 ```json
 {
-  "demand_risk_level": "UNKNOWN",
+  "demand_direction": "declining | stable | growing | unknown",
+  "demand_risk_level": "low | medium | high | unknown",
   "lifecycle_stage": "Decline",
-  "forecast_bias": null,
+  "forecast_bias_direction": "over_forecast | under_forecast | balanced | unknown",
+  "forecast_bias_magnitude": null,
+  "uncertainty_level": "low | medium | high | unknown",
+  "statistical_forecast": {
+    "method": "moving_average | exponential_smoothing | seasonal_baseline | unavailable",
+    "horizon_days": 7,
+    "mean_daily_demand": null,
+    "std_daily_demand": null,
+    "confidence_interval": {
+      "lower": null,
+      "upper": null,
+      "confidence_level": 0.8
+    },
+    "mape": null,
+    "wape": null,
+    "bias": null
+  },
+  "external_signals": {
+    "weather": "missing",
+    "holiday": "missing",
+    "promotion": "missing",
+    "competitor": "missing"
+  },
+  "supply_risk": {
+    "in_transit_po_qty": 0,
+    "lead_time_risk_level": "unknown"
+  },
   "claims": [
     {
       "claim": "当前工具返回显示 SKU 生命周期为 Decline，可作为滞销风险解释线索。",
       "source": "Tool diagnose_l3.text"
     }
   ],
-  "missing_evidence": ["当前工具未返回预测偏差或未来需求曲线"],
+  "missing_evidence": [
+    "当前工具未返回历史预测序列",
+    "当前未接入天气/节日/促销/竞品信号",
+    "当前未接入供应商交期分布"
+  ],
   "handoff_to": "星航者"
 }
 ```
@@ -366,6 +499,61 @@
 }
 ```
 
+#### Action Lifecycle 状态机
+
+当前 MVP 中，知行者只实现到 `SUBMITTED`。长期设计中，知行者负责审批、提交、目标系统接收、执行、校验和收益确认的状态机，但每一步状态推进必须来自审批系统、ERP/WMS/TMS、通知系统、财务系统或数据回流证据，不能由 LLM 主观推进。
+
+```text
+DRAFT
+-> RECOMMENDED
+-> PENDING_APPROVAL
+-> APPROVED / REJECTED
+-> SUBMITTED
+-> ACCEPTED_BY_TARGET_SYSTEM / REJECTED_BY_TARGET_SYSTEM
+-> EXECUTING
+-> EXECUTED
+-> VERIFIED
+-> BENEFIT_CONFIRMED
+-> CLOSED
+```
+
+异常状态：
+
+```text
+FAILED
+CANCELLED
+EXPIRED
+PARTIAL_EXECUTED
+ROLLBACK_REQUIRED
+```
+
+| 状态 | 含义 | 触发证据 | 是否代表业务已执行 |
+|---|---|---|---|
+| `DRAFT` | 动作草案 | Agent 输出或规则生成草案 | 否 |
+| `RECOMMENDED` | 系统建议动作 | `ActionRecommendation` 或 ReasonCard | 否 |
+| `PENDING_APPROVAL` | 等待人工审批 | 审批单创建成功 | 否 |
+| `APPROVED` | 审批通过 | 审批系统返回 `approved_by`、`approved_at` | 否 |
+| `REJECTED` | 审批拒绝 | 审批系统返回拒绝原因 | 否 |
+| `SUBMITTED` | 已提交到目标系统或模拟 Action Center | `submit_actions` 回执或目标系统提交回执 | 否 |
+| `ACCEPTED_BY_TARGET_SYSTEM` | 目标系统已接收 | ERP/WMS/TMS 返回受理编号 | 否 |
+| `REJECTED_BY_TARGET_SYSTEM` | 目标系统拒收 | ERP/WMS/TMS 返回错误码和拒绝原因 | 否 |
+| `EXECUTING` | 目标系统执行中 | 目标系统任务状态为处理中 | 否 |
+| `EXECUTED` | 目标系统返回执行完成 | 目标系统执行完成回执 | 是，但仍需校验 |
+| `VERIFIED` | xHawk 已通过数据回流验证 | 库存、采购、调拨或财务数据回流校验通过 | 是 |
+| `BENEFIT_CONFIRMED` | 财务/经营指标确认收益 | 释放现金流、减少损耗、服务水平改善等指标确认 | 是，且进入收益闭环 |
+| `CLOSED` | 动作闭环关闭 | 审计归档完成 | 是 |
+
+未来外部系统映射：
+
+| 外部系统 | 知行者动作 | 返回证据 |
+|---|---|---|
+| 审批系统 | 创建审批包、查询审批状态 | `approval_id`、`approved_by`、`approved_at`、`reject_reason` |
+| ERP | 提交采购变更、停采、减采 | `erp_doc_id`、`accepted/rejected`、错误码 |
+| WMS | 提交调拨、批次修正 | `wms_task_id`、`execution_status`、批次执行结果 |
+| TMS | 运输调度 | `shipment_id`、`eta`、运输状态 |
+| 飞书/企业微信 | 预警通知、审批提醒 | `message_id`、`read_status`、回执时间 |
+| 财务/BI | 收益确认 | `released_cash`、`loss_avoided`、`verified_at` |
+
 ## 5. Agent 协作链路与 handoff 协议
 
 ### 5.1 MVP Chatflow 链路
@@ -392,22 +580,26 @@ Start
 
 ### 5.2 目标多 Agent Workflow 链路
 
+目标链路按三层能力组织：星航者先做任务规划，再按认知层、决策层、执行层推进。
+
 ```text
 事件/用户问题
 -> 参数抽取
 -> Context Pack 构建
 -> Knowledge Retrieval
--> 库存通：L1-L3 诊断
--> 并行专业 Agent 分支
-   -> 远见者：预测/生命周期解释
+-> 星航者：理解目标、任务规划、Agent 分派
+-> 认知层 Agent
+   -> 库存通：L1-L3 库存诊断、销售速率/安全库存解释
+   -> 远见者：统计预测、需求趋势、生命周期、外部因子缺口识别
+-> 决策层 Agent
    -> 采购通：PO/采购动作空间
    -> 补给通：调拨/批次/FEFO 可行性
--> 星航者：冲突收敛与方案排序
+   -> 星航者：冲突收敛、方案排序、风险取舍
 -> Simulation / Sandbox
 -> ReasonCard 生成
 -> ACTION_CONFIRM / Human Input
--> 知行者：提交动作
--> 回执解释
+-> 执行层知行者：提交动作、解释回执、记录状态
+-> 状态回流与收益闭环
 ```
 
 ### 5.3 handoff 规则
@@ -450,7 +642,7 @@ Start
 | 验收项 | 通过标准 |
 |---|---|
 | Agent 边界清晰 | 每个 Agent 有职责、非职责、输入、输出、工具、知识边界。 |
-| Schema 可映射 | 通用 Schema 能映射到现有 `app/models.py` 或明确标记为未来扩展。 |
+| Schema 可映射 | 通用 Schema 能映射到现有 `app/schemas/` 或明确标记为未来扩展。 |
 | 工具事实优先 | 回答中的事实来自 `current_tool_result_text` 或工具返回。 |
 | 知识库不越界 | 知识库只解释规则、指标和字段，不补造业务事实。 |
 | 动作状态正确 | `SUBMITTED` 不被解释成 ERP/WMS 已执行完成。 |

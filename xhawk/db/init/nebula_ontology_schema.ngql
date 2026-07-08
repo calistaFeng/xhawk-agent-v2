@@ -1,0 +1,695 @@
+-- ============================================================
+-- xHawk SCM 本体 NebulaGraph Schema DDL
+-- 基于：ontology/schema/tag_edge_endpoint_standard.md
+-- 生成时间：2026-07-03
+-- 说明：
+--   1. Tag 使用 PascalCase，Edge 使用 UPPER_SNAKE_CASE。
+--   2. 所有 Edge 的 From/To Tag 均在本 DDL 中真实存在。
+--   3. branch_id 使用 string，与 PostgreSQL 沙箱分支模型保持一致。
+--   4. 图谱只承载当前态、活动态、聚合态和推理链路，不承载大体量历史明细。
+-- ============================================================
+
+-- ─────────────────────────────────────
+-- Step 0: 创建图空间
+-- ─────────────────────────────────────
+CREATE SPACE IF NOT EXISTS xhawk_ontology (
+  partition_num = 100,
+  replica_factor = 1,
+  vid_type = FIXED_STRING(256)
+);
+USE xhawk_ontology;
+
+-- ============================================================
+-- Step 1: Tag 定义
+-- 通用上下文字段：tenant_id, snapshot_id, branch_id, updated_at
+-- VID 格式：{tenant_id}:{Tag}:{natural_key}
+-- ============================================================
+
+-- ─────────────────────────────────────
+-- 1.1 组织、区域、仓、店
+-- ─────────────────────────────────────
+CREATE TAG IF NOT EXISTS Organization (
+  organization_id string NOT NULL,
+  organization_code string,
+  organization_name string,
+  organization_type string,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '组织';
+
+CREATE TAG IF NOT EXISTS Region (
+  region_id string NOT NULL,
+  region_code string,
+  region_name string,
+  parent_region_id string,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '区域';
+
+CREATE TAG IF NOT EXISTS Warehouse (
+  warehouse_id string NOT NULL,
+  warehouse_code string,
+  warehouse_name string,
+  region_code string,
+  warehouse_type string,
+  temperature_zone string,
+  capacity double,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '仓库';
+
+CREATE TAG IF NOT EXISTS Store (
+  store_id string NOT NULL,
+  store_code string,
+  store_name string,
+  store_type string,
+  region_code string,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '门店或前置履约节点';
+
+CREATE TAG IF NOT EXISTS WarehouseStoreServiceMap (
+  service_map_id string NOT NULL,
+  warehouse_id string,
+  store_id string,
+  service_priority int,
+  delivery_cycle_days int,
+  route_code string,
+  service_scope string,
+  effective_date datetime,
+  expiry_date datetime,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '仓店服务关系对象';
+
+-- ─────────────────────────────────────
+-- 1.2 商品、品类、供应商与策略
+-- ─────────────────────────────────────
+CREATE TAG IF NOT EXISTS ProductCategory (
+  category_id string NOT NULL,
+  category_code string,
+  category_name string,
+  parent_category_id string,
+  category_level int,
+  category_path string,
+  role string,
+  role_coeff double,
+  target_turnover_days double,
+  max_inventory_multiplier double,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '品类分类';
+
+CREATE TAG IF NOT EXISTS SKU (
+  sku_id string NOT NULL,
+  sku_code string,
+  sku_name string,
+  sku_spec string,
+  category_id string,
+  unit string,
+  unit_cost double,
+  unit_price double,
+  abc_class string,
+  lifecycle_status string,
+  shelf_life_days int,
+  is_core bool,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = 'SKU 物料主数据';
+
+CREATE TAG IF NOT EXISTS Supplier (
+  supplier_id string NOT NULL,
+  supplier_code string,
+  supplier_name string,
+  supplier_type string,
+  supplier_status string,
+  lead_time_days int,
+  moq double,
+  cancel_penalty_rule string,
+  lock_rule string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '供应商';
+
+CREATE TAG IF NOT EXISTS SupplierContract (
+  contract_id string NOT NULL,
+  supplier_id string,
+  sku_id string,
+  contract_no string,
+  cancel_rule string,
+  delay_rule string,
+  penalty_rule string,
+  moq double,
+  effective_date datetime,
+  expiry_date datetime,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '供应商合同';
+
+CREATE TAG IF NOT EXISTS SKUCost (
+  cost_id string NOT NULL,
+  sku_id string,
+  org_code string,
+  standard_cost double,
+  moving_avg_cost double,
+  last_purchase_price double,
+  currency string,
+  effective_date datetime,
+  expiry_date datetime,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = 'SKU 成本主数据';
+
+CREATE TAG IF NOT EXISTS ReplenishmentPolicy (
+  policy_id string NOT NULL,
+  sku_id string,
+  warehouse_id string,
+  safety_stock double,
+  max_stock double,
+  rop double,
+  target_stock double,
+  moq double,
+  lead_time_days int,
+  order_cycle_days int,
+  effective_date datetime,
+  expiry_date datetime,
+  status string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '补货策略参数';
+
+-- ─────────────────────────────────────
+-- 1.3 库存、批次、质量与交易活动态
+-- ─────────────────────────────────────
+CREATE TAG IF NOT EXISTS OnhandInventory (
+  onhand_id string NOT NULL,
+  sku_id string,
+  warehouse_id string,
+  onhand_qty double,
+  available_qty double,
+  frozen_qty double,
+  near_expiry_qty double,
+  in_transit_in_qty double,
+  in_transit_out_qty double,
+  dii_days double,
+  inventory_amount double,
+  inventory_type string,
+  snapshot_time datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '在手库存当前态';
+
+CREATE TAG IF NOT EXISTS BatchLot (
+  lot_id string NOT NULL,
+  sku_id string,
+  warehouse_id string,
+  batch_no string,
+  production_date datetime,
+  expiry_date datetime,
+  remaining_days int,
+  lot_qty double,
+  available_qty double,
+  locked_qty double,
+  lot_amount double,
+  fefo_priority int,
+  is_transferable bool,
+  is_sellable bool,
+  snapshot_time datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '批次效期';
+
+CREATE TAG IF NOT EXISTS BatchAvailability (
+  availability_id string NOT NULL,
+  lot_id string,
+  onhand_id string,
+  corrected_available_qty double,
+  projected_scrap_qty double,
+  is_transferable bool,
+  is_sellable bool,
+  snapshot_time datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '批次可用性修正';
+
+CREATE TAG IF NOT EXISTS QualityLock (
+  lock_id string NOT NULL,
+  sku_id string,
+  warehouse_id string,
+  lot_id string,
+  hold_reason string,
+  hold_scope string,
+  disposal_decision string,
+  locked_qty double,
+  lock_status string,
+  coa string,
+  effective_date datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '质量锁定';
+
+CREATE TAG IF NOT EXISTS PurchaseOrder (
+  po_id string NOT NULL,
+  po_no string,
+  po_item_no string,
+  sku_id string,
+  supplier_id string,
+  warehouse_id string,
+  po_qty double,
+  open_qty double,
+  unit_price double,
+  expected_arrival_date datetime,
+  po_status string,
+  effective_date datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '采购订单活动态';
+
+CREATE TAG IF NOT EXISTS POAdjustability (
+  adjustability_id string NOT NULL,
+  po_id string,
+  contract_id string,
+  cancelable_flag bool,
+  reducible_flag bool,
+  delayable_flag bool,
+  last_change_date datetime,
+  adjust_cost double,
+  penalty_rule string,
+  status string,
+  effective_date datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = 'PO 可调整性';
+
+CREATE TAG IF NOT EXISTS DemandForecast (
+  forecast_id string NOT NULL,
+  sku_id string,
+  warehouse_id string,
+  forecast_qty double,
+  forecast_date datetime,
+  horizon_days int,
+  forecast_version string,
+  method string,
+  confidence double,
+  snapshot_time datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '需求预测';
+
+CREATE TAG IF NOT EXISTS SalesOrder (
+  so_id string NOT NULL,
+  so_no string,
+  so_item_no string,
+  sku_id string,
+  warehouse_id string,
+  store_id string,
+  so_qty double,
+  open_qty double,
+  plan_ship_date datetime,
+  so_status string,
+  effective_date datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '销售订单活动态';
+
+CREATE TAG IF NOT EXISTS InventoryTransaction (
+  inv_txn_id string NOT NULL,
+  sku_id string,
+  warehouse_id string,
+  lot_id string,
+  txn_type string,
+  txn_qty double,
+  txn_amount double,
+  txn_date datetime,
+  ref_doc_no string,
+  ref_doc_type string,
+  fefo_flag bool,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '库存流水活动态或聚合态';
+
+CREATE TAG IF NOT EXISTS TransferInTransit (
+  transfer_id string NOT NULL,
+  transfer_no string,
+  sku_id string,
+  from_warehouse_id string,
+  to_warehouse_id string,
+  transfer_qty double,
+  in_transit_qty double,
+  depart_date datetime,
+  eta_date datetime,
+  transfer_status string,
+  transfer_cost double,
+  effective_date datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '调拨在途活动态';
+
+-- ─────────────────────────────────────
+-- 1.4 门店需求、财务聚合、风险与推理链路
+-- ─────────────────────────────────────
+CREATE TAG IF NOT EXISTS StoreInventory (
+  store_inventory_id string NOT NULL,
+  store_id string,
+  sku_id string,
+  store_onhand_qty double,
+  store_available_qty double,
+  snapshot_time datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '门店库存当前态';
+
+CREATE TAG IF NOT EXISTS StoreSales (
+  store_sales_id string NOT NULL,
+  store_id string,
+  sku_id string,
+  sales_qty double,
+  sales_amount double,
+  daily_avg_qty double,
+  sales_date datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '门店动销聚合态';
+
+CREATE TAG IF NOT EXISTS StoreDemandSignal (
+  signal_id string NOT NULL,
+  store_id string,
+  sku_id string,
+  demand_qty double,
+  signal_value double,
+  signal_type string,
+  signal_time datetime,
+  confidence double,
+  source_system string,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '门店需求信号';
+
+CREATE TAG IF NOT EXISTS CostFinance (
+  cost_finance_id string NOT NULL,
+  sku_id string,
+  warehouse_id string,
+  category_id string,
+  inventory_amount double,
+  capital_occupied double,
+  budget_amount double,
+  budget_execution_rate double,
+  period string,
+  snapshot_time datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '成本与财务聚合';
+
+CREATE TAG IF NOT EXISTS RiskEvent (
+  evt_id string NOT NULL,
+  risk_type string,
+  risk_level string,
+  scope_type string,
+  sku_id string,
+  warehouse_id string,
+  category_id string,
+  evidence_json string,
+  status string,
+  agent_name string,
+  run_id string,
+  created_at datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '风险事件';
+
+CREATE TAG IF NOT EXISTS EvidenceChain (
+  evidence_id string NOT NULL,
+  evidence_type string,
+  metric_code string,
+  metric_value double,
+  source_object_type string,
+  source_object_id string,
+  source_system string,
+  confidence double,
+  created_at datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '风险证据链';
+
+CREATE TAG IF NOT EXISTS AgentRunLog (
+  run_id string NOT NULL,
+  agent_name string,
+  task_type string,
+  input_summary string,
+  output_summary string,
+  model_version string,
+  run_status string,
+  run_time datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '智能体运行日志';
+
+CREATE TAG IF NOT EXISTS ActionRecommendation (
+  action_id string NOT NULL,
+  action_type string,
+  sku_id string,
+  warehouse_id string,
+  target_qty double,
+  expected_benefit double,
+  recommendation_level string,
+  status string,
+  created_at datetime,
+  tenant_id string NOT NULL,
+  snapshot_id string,
+  branch_id string,
+  updated_at datetime
+) COMMENT = '动作建议';
+
+-- ============================================================
+-- Step 2: Edge 定义
+-- Edge 端点以 ontology/schema/tag_edge_endpoint_standard.md 为准。
+-- 通用上下文字段：tenant_id, snapshot_id, branch_id, updated_at
+-- ============================================================
+
+-- 2.1 组织、区域、仓、店
+CREATE EDGE IF NOT EXISTS ORG_HAS_REGION (effective_date datetime, status string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'Organization -> Region，组织包含区域';
+CREATE EDGE IF NOT EXISTS REGION_HAS_WAREHOUSE (effective_date datetime, status string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'Region -> Warehouse，区域包含仓库';
+CREATE EDGE IF NOT EXISTS WAREHOUSE_SERVES_STORE (service_priority int, delivery_cycle_days int, route_code string, effective_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'Warehouse -> Store，仓服务门店';
+CREATE EDGE IF NOT EXISTS SERVICE_MAP_FOR_WAREHOUSE (service_scope string, effective_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'WarehouseStoreServiceMap -> Warehouse，服务关系归属仓库';
+CREATE EDGE IF NOT EXISTS SERVICE_MAP_FOR_STORE (service_priority int, delivery_cycle_days int, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'WarehouseStoreServiceMap -> Store，服务关系归属门店';
+
+-- 2.2 品类、SKU、供应商
+CREATE EDGE IF NOT EXISTS CAT_HAS_CHILD_CAT (category_level int, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'ProductCategory -> ProductCategory，品类层级';
+CREATE EDGE IF NOT EXISTS CAT_HAS_SKU (category_level int, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'ProductCategory -> SKU，品类包含 SKU';
+CREATE EDGE IF NOT EXISTS SKU_SUPPLIED_BY (preferred_flag bool, lead_time_days int, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'SKU -> Supplier，SKU 供应商关系';
+
+-- 2.3 库存核心关系
+CREATE EDGE IF NOT EXISTS INV_BELONGS_TO_SKU (inventory_type string, snapshot_time datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'OnhandInventory -> SKU，库存归属 SKU';
+CREATE EDGE IF NOT EXISTS INV_LOCATED_AT_WH (snapshot_time datetime, inventory_type string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'OnhandInventory -> Warehouse，库存位于仓库';
+CREATE EDGE IF NOT EXISTS INV_GOVERNED_BY_POLICY (policy_scope string, effective_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'OnhandInventory -> ReplenishmentPolicy，库存受补货策略约束';
+CREATE EDGE IF NOT EXISTS INV_CONSISTS_OF_BATCH (qty_share double, snapshot_time datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'OnhandInventory -> BatchLot，库存由批次构成';
+CREATE EDGE IF NOT EXISTS INV_UPDATED_BY_TXN (txn_type string, txn_time datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'OnhandInventory -> InventoryTransaction，库存由流水更新';
+CREATE EDGE IF NOT EXISTS INV_AFFECTED_BY_PO (po_open_qty double, expected_arrival_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'OnhandInventory -> PurchaseOrder，库存受采购在途影响';
+CREATE EDGE IF NOT EXISTS INV_PREDICTED_BY_FORECAST (forecast_version string, horizon_days int, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'OnhandInventory -> DemandForecast，库存受预测影响';
+CREATE EDGE IF NOT EXISTS INV_AFFECTED_BY_TRANSFER (in_transit_qty double, eta_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'OnhandInventory -> TransferInTransit，库存受调拨在途影响';
+
+-- 2.4 批次、质量、可用性
+CREATE EDGE IF NOT EXISTS BATCH_BELONGS_TO_SKU (lot_qty double, expiry_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'BatchLot -> SKU，批次归属 SKU';
+CREATE EDGE IF NOT EXISTS BATCH_LOCATED_AT_WH (remaining_days int, lot_qty double, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'BatchLot -> Warehouse，批次位于仓库';
+CREATE EDGE IF NOT EXISTS BATCH_LOCKED_BY_QUALITY (locked_qty double, lock_reason string, lock_status string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'BatchLot -> QualityLock，批次受质量锁定';
+CREATE EDGE IF NOT EXISTS QUALITYLOCK_BELONGS_TO_SKU (locked_qty double, reason_code string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'QualityLock -> SKU，质量锁定归属 SKU';
+CREATE EDGE IF NOT EXISTS QUALITYLOCK_LOCATED_AT_WH (locked_qty double, lock_status string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'QualityLock -> Warehouse，质量锁定位于仓库';
+CREATE EDGE IF NOT EXISTS BATCH_AVAIL_FOR_BATCH (corrected_available_qty double, is_transferable bool, is_sellable bool, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'BatchAvailability -> BatchLot，批次可用性对应批次';
+CREATE EDGE IF NOT EXISTS BATCH_AVAIL_ADJUSTS_INV (corrected_available_qty double, projected_scrap_qty double, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'BatchAvailability -> OnhandInventory，批次可用性修正库存';
+
+-- 2.5 采购、预测、销售订单
+CREATE EDGE IF NOT EXISTS PO_BELONGS_TO_SKU (po_qty double, open_qty double, expected_arrival_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'PurchaseOrder -> SKU，采购单订购 SKU';
+CREATE EDGE IF NOT EXISTS PO_SHIPS_TO_WAREHOUSE (expected_arrival_date datetime, open_qty double, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'PurchaseOrder -> Warehouse，采购单到货仓库';
+CREATE EDGE IF NOT EXISTS PO_FROM_SUPPLIER (supplier_lead_time int, supplier_status string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'PurchaseOrder -> Supplier，采购单来源供应商';
+CREATE EDGE IF NOT EXISTS PO_CONSTRAINED_BY_CONTRACT (cancel_rule string, delay_rule string, moq double, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'PurchaseOrder -> SupplierContract，采购单受合同约束';
+CREATE EDGE IF NOT EXISTS PO_ADJUST_FOR_PO (cancelable_flag bool, reducible_flag bool, delayable_flag bool, last_change_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'POAdjustability -> PurchaseOrder，PO 可调整性对应采购单';
+CREATE EDGE IF NOT EXISTS PO_ADJUST_CONSTRAINED_BY_CONTRACT (adjust_cost double, penalty_rule string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'POAdjustability -> SupplierContract，PO 可调整性受合同约束';
+CREATE EDGE IF NOT EXISTS FORECAST_PREDICTS_SKU (forecast_version string, horizon_days int, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'DemandForecast -> SKU，预测对应 SKU';
+CREATE EDGE IF NOT EXISTS FORECAST_SCOPED_TO_WH (forecast_scope string, horizon_days int, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'DemandForecast -> Warehouse，预测作用于仓库';
+CREATE EDGE IF NOT EXISTS SO_BELONGS_TO_SKU (so_qty double, plan_ship_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'SalesOrder -> SKU，销售单对应 SKU';
+CREATE EDGE IF NOT EXISTS SO_SHIPS_FROM_WH (plan_ship_date datetime, so_status string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'SalesOrder -> Warehouse，销售单从仓履约';
+CREATE EDGE IF NOT EXISTS SO_SERVES_STORE (store_code string, delivery_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'SalesOrder -> Store，销售单服务门店';
+
+-- 2.6 库存流水与调拨在途
+CREATE EDGE IF NOT EXISTS INVTXN_BELONGS_TO_SKU (txn_qty double, txn_type string, txn_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'InventoryTransaction -> SKU，库存流水归属 SKU';
+CREATE EDGE IF NOT EXISTS INVTXN_LOCATED_AT_WH (txn_qty double, txn_type string, txn_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'InventoryTransaction -> Warehouse，库存流水发生在仓库';
+CREATE EDGE IF NOT EXISTS INVTXN_AFFECTS_BATCH (txn_qty double, fefo_flag bool, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'InventoryTransaction -> BatchLot，库存流水影响批次';
+CREATE EDGE IF NOT EXISTS INVTXN_FROM_PO (receipt_qty double, receipt_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'InventoryTransaction -> PurchaseOrder，入库流水来源采购单';
+CREATE EDGE IF NOT EXISTS INVTXN_FULFILLS_SO (ship_qty double, ship_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'InventoryTransaction -> SalesOrder，出库流水履约销售单';
+CREATE EDGE IF NOT EXISTS INVTXN_EXECUTES_TRANSFER (transfer_qty double, txn_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'InventoryTransaction -> TransferInTransit，流水执行调拨';
+CREATE EDGE IF NOT EXISTS TRANSFER_INTRANSIT_FOR_SKU (transfer_qty double, eta_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'TransferInTransit -> SKU，调拨在途对应 SKU';
+CREATE EDGE IF NOT EXISTS TRANSFER_FROM_WH (transfer_out_qty double, depart_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'TransferInTransit -> Warehouse，调拨调出仓';
+CREATE EDGE IF NOT EXISTS TRANSFER_TO_WH (transfer_in_qty double, eta_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'TransferInTransit -> Warehouse，调拨调入仓';
+
+-- 2.7 门店库存、动销与需求信号
+CREATE EDGE IF NOT EXISTS STORE_INV_FOR_STORE (snapshot_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'StoreInventory -> Store，门店库存归属门店';
+CREATE EDGE IF NOT EXISTS STORE_INV_FOR_SKU (store_onhand_qty double, snapshot_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'StoreInventory -> SKU，门店库存对应 SKU';
+CREATE EDGE IF NOT EXISTS STORE_SALES_FOR_STORE (sales_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'StoreSales -> Store，门店动销归属门店';
+CREATE EDGE IF NOT EXISTS STORE_SALES_FOR_SKU (sales_qty double, sales_date datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'StoreSales -> SKU，门店动销对应 SKU';
+CREATE EDGE IF NOT EXISTS STORE_SIGNAL_FOR_STORE (signal_type string, signal_time datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'StoreDemandSignal -> Store，门店需求信号归属门店';
+CREATE EDGE IF NOT EXISTS STORE_SIGNAL_FOR_SKU (signal_value double, confidence double, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'StoreDemandSignal -> SKU，门店需求信号对应 SKU';
+CREATE EDGE IF NOT EXISTS STORE_SIGNAL_EVIDENCES_FORECAST (evidence_type string, confidence double, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'StoreDemandSignal -> DemandForecast，门店信号佐证预测';
+
+-- 2.8 风险事件、证据链与动作建议
+CREATE EDGE IF NOT EXISTS RISK_OCCURS_ON_WAREHOUSE (scope_type string, risk_level string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'RiskEvent -> Warehouse，风险发生在仓库';
+CREATE EDGE IF NOT EXISTS RISK_OCCURS_ON_CATEGORY (scope_type string, risk_level string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'RiskEvent -> ProductCategory，风险发生在品类';
+CREATE EDGE IF NOT EXISTS RISK_OCCURS_ON_SKU (scope_type string, risk_level string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'RiskEvent -> SKU，风险发生在 SKU';
+CREATE EDGE IF NOT EXISTS RISK_OCCURS_ON_INVENTORY (scope_type string, risk_level string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'RiskEvent -> OnhandInventory，风险发生在库存';
+CREATE EDGE IF NOT EXISTS RISK_OCCURS_ON_BATCH (scope_type string, risk_level string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'RiskEvent -> BatchLot，风险发生在批次';
+CREATE EDGE IF NOT EXISTS RISK_OCCURS_ON_PO (scope_type string, risk_level string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'RiskEvent -> PurchaseOrder，风险发生在采购单';
+CREATE EDGE IF NOT EXISTS RISK_SUPPORTED_BY_EVIDENCE (evidence_type string, confidence double, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'RiskEvent -> EvidenceChain，风险由证据链支撑';
+CREATE EDGE IF NOT EXISTS RISK_GENERATED_BY_AGENT (agent_name string, run_time datetime, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'RiskEvent -> AgentRunLog，风险由智能体运行生成';
+CREATE EDGE IF NOT EXISTS RISK_RECOMMENDS_ACTION (recommendation_level string, tenant_id string, snapshot_id string, branch_id string, updated_at datetime) COMMENT = 'RiskEvent -> ActionRecommendation，风险触发动作建议';
+
+-- ============================================================
+-- Step 3: 索引创建
+-- ============================================================
+
+-- Tag 索引：自然键与常用过滤字段
+CREATE TAG INDEX IF NOT EXISTS idx_organization_id ON Organization(organization_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_region_id ON Region(region_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_warehouse_id ON Warehouse(warehouse_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_store_id ON Store(store_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_service_map_id ON WarehouseStoreServiceMap(service_map_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_category_id ON ProductCategory(category_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_sku_id ON SKU(sku_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_supplier_id ON Supplier(supplier_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_contract_id ON SupplierContract(contract_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_sku_cost_id ON SKUCost(cost_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_policy_id ON ReplenishmentPolicy(policy_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_onhand_id ON OnhandInventory(onhand_id(128));
+CREATE TAG INDEX IF NOT EXISTS idx_batch_lot_id ON BatchLot(lot_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_batch_availability_id ON BatchAvailability(availability_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_quality_lock_id ON QualityLock(lock_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_po_id ON PurchaseOrder(po_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_po_adjustability_id ON POAdjustability(adjustability_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_forecast_id ON DemandForecast(forecast_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_so_id ON SalesOrder(so_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_invtxn_id ON InventoryTransaction(inv_txn_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_transfer_id ON TransferInTransit(transfer_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_store_inventory_id ON StoreInventory(store_inventory_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_store_sales_id ON StoreSales(store_sales_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_store_signal_id ON StoreDemandSignal(signal_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_cost_finance_id ON CostFinance(cost_finance_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_risk_id ON RiskEvent(evt_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_evidence_id ON EvidenceChain(evidence_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_agent_run_id ON AgentRunLog(run_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_action_id ON ActionRecommendation(action_id(64));
+
+CREATE TAG INDEX IF NOT EXISTS idx_sku_category ON SKU(category_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_warehouse_region ON Warehouse(region_code(64));
+CREATE TAG INDEX IF NOT EXISTS idx_onhand_sku_wh ON OnhandInventory(sku_id(64), warehouse_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_batch_sku_wh ON BatchLot(sku_id(64), warehouse_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_po_sku_wh ON PurchaseOrder(sku_id(64), warehouse_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_forecast_sku_wh ON DemandForecast(sku_id(64), warehouse_id(64));
+CREATE TAG INDEX IF NOT EXISTS idx_risk_scope ON RiskEvent(scope_type(32), risk_level(32));
+
+-- Edge 索引：按租户、快照和分支过滤
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_cat_has_sku ON CAT_HAS_SKU(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_inv_sku ON INV_BELONGS_TO_SKU(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_inv_wh ON INV_LOCATED_AT_WH(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_inv_batch ON INV_CONSISTS_OF_BATCH(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_inv_po ON INV_AFFECTED_BY_PO(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_inv_forecast ON INV_PREDICTED_BY_FORECAST(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_inv_transfer ON INV_AFFECTED_BY_TRANSFER(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_po_sku ON PO_BELONGS_TO_SKU(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_po_wh ON PO_SHIPS_TO_WAREHOUSE(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_risk_sku ON RISK_OCCURS_ON_SKU(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_risk_inv ON RISK_OCCURS_ON_INVENTORY(tenant_id(32), snapshot_id(64), branch_id(64));
+CREATE EDGE INDEX IF NOT EXISTS idx_edge_risk_action ON RISK_RECOMMENDS_ACTION(tenant_id(32), snapshot_id(64), branch_id(64));
+
+-- ============================================================
+-- Step 4: VID 与别名规则
+-- ============================================================
+-- VID 格式: {tenant_id}:{Tag}:{natural_key}
+-- 示例:
+--   T001:Organization:ORG_AQUILAIR
+--   T001:Region:REGION_EAST
+--   T001:Warehouse:SH001
+--   T001:Store:ST_SH_001
+--   T001:SKU:MAT_FR_005
+--   T001:OnhandInventory:SH001_MAT_FR_005_20260703
+--   T001:BatchLot:BATCH_PEACH_001
+--   T001:PurchaseOrder:PO_001_10
+--   T001:TransferInTransit:TR_PEACH_001
+--   T001:RiskEvent:EVT_HIGH_STOCK_001
+--   T001:ActionRecommendation:ACT_TRANSFER_001
+--
+-- 导入别名：
+--   OrgWarehouse -> Organization / Region / Warehouse / Store
+--   Lot -> BatchLot
+--   OpenPurchaseOrder -> PurchaseOrder
+--   OpenSalesOrder -> SalesOrder
+--   QualityFreeze -> QualityLock
+--   SKU_Cost -> SKUCost
+--   StoreDemand -> StoreDemandSignal
+-- ============================================================
+
+-- ============================================================
+-- 构建 Schema 完毕。下一步：投影脚本按标准 Tag/Edge 写入 Vertex / Edge。
+-- ============================================================

@@ -1,6 +1,8 @@
 # Dify Chatflow 画布节点配置清单
 
-本文档是 xHawk 第一版 Dify Chatflow MVP 的可照抄画布清单，面向“经营会供应链诊断演示”。后端服务使用当前 FastAPI mock 服务。
+本文档是 xHawk 第一版 Dify Chatflow MVP 的可照抄画布清单，面向“经营会供应链诊断演示”。后端服务默认使用 PostgreSQL-backed FastAPI，从 realistic ontology mirror 读取事实数据。
+
+> 星航者多 Agent 第一版请使用独立模板 `dify/templates/_xHawk Starship Workflow MVP.yml`。本文保留为旧诊断 Chatflow MVP 清单和 fallback 说明，不要在本文件所描述的旧画布上直接硬改星航者编排。
 
 ## 1. 画布总览
 
@@ -25,7 +27,34 @@ Start
 -> Answer
 ```
 
-工具节点使用从 `xhawk/openapi-tools.yaml` 导入的 OpenAPI Custom Tools。当前默认数据源是 `MockGraphRepository`；后续切到 `RemoteOntologyRepository` 时，Dify 画布和工具调用契约保持不变。
+## 1.1 Starship Workflow MVP 模板
+
+新增模板：`dify/templates/_xHawk Starship Workflow MVP.yml`。
+
+该模板的第一版画布链路是：
+
+```text
+Start
+-> Parameter Extractor
+-> Context Pack Builder
+-> Knowledge Retrieval
+-> Starship Planning LLM
+-> validate_skill_output(goal_decomposition)
+-> TaskPlan Parser
+-> Inventory / Forecast / Procurement / Replenishment 分支
+-> Starship Aggregator LLM
+-> validate_skill_output(strategy_ranking)
+-> Final Answer
+```
+
+导入后需要在 Dify UI 中重新绑定知识库和 OpenAPI Custom Tools：
+
+- 知识库：`xHawk MVP Explainability` 与 `starvoyager-skills.md` bundle。
+- 工具：从 `openapi-tools.yaml` 导入，确保 `validate_skill_output`、`diagnose_l3`、`diagnose_l4`、`diagnose_l5`、`run_simulation` 可用。
+
+边界：星航者不直接拼接 SQL/nGQL，不直接计算确定性指标，不直接提交执行动作。规划和收敛 JSON 必须经过 `POST /api/v1/agent/validate-skill-output` 校验。
+
+工具节点使用从 `xhawk/openapi-tools.yaml` 导入的 OpenAPI Custom Tools。当前默认数据源是 `PostgresGraphRepository`；PostgreSQL 在 MVP 中作为事实数据镜像/ODS 替身，NebulaGraph 是后续知识图谱/关系图谱层。切到未来远端 repository 或 NebulaGraph 图谱适配器时，Dify 画布和工具调用契约应保持不变。字段契约见 `docs/dify-facing-contract.md`。
 
 ## 2. 会话变量
 
@@ -173,9 +202,9 @@ MVP 阶段不需要额外表单。用户自然提问，后续节点负责抽取�
 
 | 文档                                              | 用途                                                                                  |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `docs/dify-knowledge-retrieval-rules.md`        | L1-L5 诊断规则、状态判定、下一步建议。                                                |
-| `docs/dify-knowledge-retrieval-metrics.md`      | DII、超储、净收益、售完概率、仿真表等指标口径。                                       |
-| `docs/dify-knowledge-retrieval-scm-glossary.md` | Category、Sku、Warehouse、BatchLot、RiskEvent、ActionRecommendation 等 SCM 字段说明。 |
+| `dify_knowledg_retrieval/dify-knowledge-retrieval-rules.md`        | L1-L5 诊断规则、状态判定、下一步建议。                                                |
+| `dify_knowledg_retrieval/dify-knowledge-retrieval-metrics.md`      | DII、超储、净收益、售完概率、仿真表等指标口径。                                       |
+| `dify_knowledg_retrieval/dify-knowledge-retrieval-scm-glossary.md` | Category、Sku、Warehouse、BatchLot、RiskEvent、ActionRecommendation 等 SCM 字段说明。 |
 
 ### 6.2 推荐配置
 

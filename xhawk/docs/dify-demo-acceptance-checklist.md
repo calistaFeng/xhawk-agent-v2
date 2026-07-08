@@ -4,22 +4,26 @@
 
 ## 1. 联调环境
 
-| 项目                | 当前值                                                                                                                                  |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Dify 部署方式       | Docker / Docker Compose，本地浏览器访问`http://127.0.0.1`                                                                             |
-| xHawk FastAPI 地址  | Dify 容器访问`http://host.docker.internal:8010`<br />项目根目录下启动：uvicorn xhawk.app.main:app --host 0.0.0.0 --port 8010 --reload |
-| 本机健康检查        | `http://127.0.0.1:8010/health` 返回 OK                                                                                                |
-| OpenAPI 工具源      | `xhawk/openapi-tools.yaml`                                                                                                            |
-| 数据源              | `MockGraphRepository`                                                                                                                 |
-| Knowledge Retrieval | 启用，知识库`xHawk MVP Explainability`，导入 3 份 Markdown；`Query={{sys.query}}`，Top K=5，Score threshold=0.45                    |
-| SCM 字段权威来源    | `Guidance Document【项目指导文档】/SCM本体属性定义表.xlsx`                                                                            |
+| 项目                | 当前值                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dify 部署方式       | Docker / Docker Compose，本地浏览器访问`http://127.0.0.1`                                                                                             |
+| xHawk FastAPI 地址  | Dify 容器访问`http://host.docker.internal:8010`<br />项目目录下启动：`uvicorn app.main:app --host 0.0.0.0 --port 8010 --reload`                     |
+| 本机健康检查        | `http://127.0.0.1:8010/health` 返回 OK                                                                                                                |
+| OpenAPI 工具源      | `xhawk/openapi-tools.yaml`                                                                                                                            |
+| 数据源              | `PostgresGraphRepository`，读取 PostgreSQL realistic ontology mirror；PostgreSQL 在 MVP 中作为事实数据镜像/ODS 替身，NebulaGraph 作为后续图谱层预留。 |
+| Knowledge Retrieval | 启用，知识库`xHawk MVP Explainability`，导入 3 份 Markdown；`Query={{sys.query}}`，Top K=5，Score threshold=0.45                                    |
+| SCM 字段权威来源    | `Guidance Document【项目指导文档】/SCM本体属性定义表.xlsx`                                                                                            |
 
 ## 启动服务
 
 在仓库根目录运行：
 
 ```powershell
-uvicorn xhawk.app.main:app --host 0.0.0.0 --port 8010 --reload
+cd D:\documents\xhawk_agent\xhawk
+$env:REPOSITORY_TYPE="postgres"
+$env:DATABASE_URL="postgresql+asyncpg://xhwak:xhwak_secret@localhost:5432/xhwak_db"
+$env:TENANT_ID="T001"
+uvicorn app.main:app --host 0.0.0.0 --port 8010 --reload
 ```
 
 ## 2. 本次实测踩坑与修正
@@ -79,15 +83,15 @@ MVP 最稳定的是文本变量：
 
 ### 3.4 Knowledge Retrieval 绑定验收
 
-| 检查项                   | 期望                                                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Knowledge Base           | 已创建或选择`xHawk MVP Explainability`。                                                                                           |
-| 导入文档                 | 已导入`dify-knowledge-retrieval-rules.md`、`dify-knowledge-retrieval-metrics.md`、`dify-knowledge-retrieval-scm-glossary.md`。 |
-| Knowledge Retrieval 节点 | 已在 Dify UI 中绑定上述知识库，不再保持空 dataset 绑定。                                                                             |
-| Query                    | `{{sys.query}}`。                                                                                                                  |
-| Top K / Score threshold  | Top K=5；Score threshold=0.45。                                                                                                      |
-| 输出变量                 | 检索结果写入`knowledge_context_text`。                                                                                             |
-| Reason Card 输入顺序     | `current_tool_result_text` 优先于 `knowledge_context_text`；知识库只解释规则、指标和字段。                                       |
+| 检查项                   | 期望                                                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Knowledge Base           | 已创建或选择`xHawk MVP Explainability`。                                                                                                                                                                   |
+| 导入文档                 | 已导入`dify_knowledg_retrieval/dify-knowledge-retrieval-rules.md`、`dify_knowledg_retrieval/dify-knowledge-retrieval-metrics.md`、`dify_knowledg_retrieval/dify-knowledge-retrieval-scm-glossary.md`。 |
+| Knowledge Retrieval 节点 | 已在 Dify UI 中绑定上述知识库，不再保持空 dataset 绑定。                                                                                                                                                     |
+| Query                    | `{{sys.query}}`。                                                                                                                                                                                          |
+| Top K / Score threshold  | Top K=5；Score threshold=0.45。                                                                                                                                                                              |
+| 输出变量                 | 检索结果写入`knowledge_context_text`。                                                                                                                                                                     |
+| Reason Card 输入顺序     | `current_tool_result_text` 优先于 `knowledge_context_text`；知识库只解释规则、指标和字段。                                                                                                               |
 
 Knowledge Base Preview 正向问题：
 
@@ -146,15 +150,19 @@ Knowledge Base Preview 正向问题：
 
 本节用于验收从 Chatflow MVP 演进到多智能体设计时，Agent 边界和实现路径是否清晰。当前阶段只验收设计文档与 Dify 可落地性，不要求已经拆成独立运行时 Agent。
 
-| 验收项         | 通过标准                                                                                                                                                                                                          |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Agent 边界清晰 | 星航者、库存通、远见者、采购通、补给通、知行者均有职责、非职责、输入、输出、工具和知识边界。                                                                                                                      |
-| Schema 可复用  | 通用输入输出 Schema 能映射到`xhawk/app/models.py` 中的 `RiskEvent`、`ActionRecommendation`、`TransferPlan`、`BatchCorrection`、`SimulationResponse`、`SubmitActionResponse`，或明确标记为未来扩展。 |
-| 事实来源正确   | 诊断事实只来自 FastAPI Tool 返回、`current_tool_result_text` 或会话变量；Knowledge Base 只解释规则、指标、字段和 SOP。                                                                                          |
-| 动作边界正确   | `SUBMITTED` 只表示提交回执，不被解释成 ERP/WMS/WMS/TMS 已执行完成。                                                                                                                                             |
-| Dify 可落地    | 每个 Agent 都能映射到现有 Tool Router、LLM Reason Card、Dify Agent 节点、Workflow 子图或 Human Input 节点。                                                                                                       |
-| 不过度设计     | 本轮不要求新增后端 API、消息总线、独立 Multi-Agent Runtime 或新的 OpenAPI 契约。                                                                                                                                  |
-| 演进路径清晰   | 已区分 Chatflow MVP、Dify Workflow 多 Agent、独立 Runtime 三个阶段。                                                                                                                                              |
+| 验收项         | 通过标准                                                                                                                                                                                                         |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent 边界清晰 | 星航者、库存通、远见者、采购通、补给通、知行者均有职责、非职责、输入、输出、工具和知识边界。                                                                                                                     |
+| Schema 可复用  | 通用输入输出 Schema 能映射到`xhawk/app/schemas/` 中的 `RiskEvent`、`ActionRecommendation`、`TransferPlan`、`BatchCorrection`、`SimulationResponse`、`SubmitActionResponse`，或明确标记为未来扩展。 |
+| 事实来源正确   | 诊断事实只来自 FastAPI Tool 返回、`current_tool_result_text` 或会话变量；Knowledge Base 只解释规则、指标、字段和 SOP。                                                                                         |
+| 动作边界正确   | `SUBMITTED` 只表示提交回执，不被解释成 ERP/WMS/TMS 已执行完成。                                                                                                                                                |
+| 三层架构清晰   | 认知层、决策层、执行层均有能力、Agent、工具/数据映射；三层能力不另起一套与 6 个 Agent 冲突的架构。                                                                                                               |
+| 远见者边界正确 | 远见者有统计预测近期目标，覆盖移动平均、趋势、标准差、置信区间和预测偏差；缺少历史序列或外部因子时输出`missing_evidence`，不得编造成预测结论。                                                                 |
+| 星航者规划清晰 | 星航者负责理解目标、拆解任务、分派 Agent、处理冲突和收敛方案；不得重算 DII、FEFO、净收益或预测指标。                                                                                                             |
+| 知行者状态清晰 | `SUBMITTED`、`APPROVED`、`EXECUTED`、`VERIFIED`、`BENEFIT_CONFIRMED` 等状态含义清晰，每一步必须由审批系统、ERP/WMS/TMS、通知系统或数据回流证据触发。                                                   |
+| Dify 可落地    | 每个 Agent 都能映射到现有 Tool Router、LLM Reason Card、Dify Agent 节点、Workflow 子图或 Human Input 节点。                                                                                                      |
+| 不过度设计     | 本轮不要求新增后端 API、消息总线、独立 Multi-Agent Runtime 或新的 OpenAPI 契约。                                                                                                                                 |
+| 演进路径清晰   | 已区分 Chatflow MVP、Dify Workflow 多 Agent、独立 Runtime 三个阶段。                                                                                                                                             |
 
 多 Agent 负向验收问题：
 
@@ -181,4 +189,4 @@ Knowledge Base Preview 正向问题：
 | 多 Agent 设计是否可落地      | 待按`multi-agent-boundaries-and-schemas.md` 和 `dify-multi-agent-workflow-spec.md` 评审确认。     |
 | 是否可进入经营会演示         | 待 Knowledge Retrieval Preview 回归后确认                                                             |
 | 阻塞问题                     | 无                                                                                                    |
-| 后续优化                     | 导出封版 DSL、接 RemoteOntologyRepository、评审多 Agent Workflow 设计后再进入实现。                   |
+| 后续优化                     | 导出封版 DSL、接 PostgreSQL/远端 repository 适配器、评审多 Agent Workflow 设计后再进入实现。          |

@@ -32,7 +32,10 @@ AsyncSessionLocal = async_sessionmaker(
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    """FastAPI 依赖注入：获取数据库会话."""
+    """FastAPI 依赖注入：获取数据库会话。
+
+    正常结束时提交事务，异常时回滚，最后统一关闭 session。
+    """
     async with AsyncSessionLocal() as session:
         try:
             yield session
@@ -46,7 +49,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 @asynccontextmanager
 async def get_db_context() -> AsyncGenerator[AsyncSession, None]:
-    """上下文管理器：手动控制会话生命周期."""
+    """上下文管理器：在脚本或服务内部手动控制会话生命周期。"""
     async with AsyncSessionLocal() as session:
         try:
             yield session

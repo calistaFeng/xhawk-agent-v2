@@ -20,6 +20,20 @@ packages = [
     "xhawk.app.repository",
     "xhawk.app.schemas",
     "xhawk.app.services",
+    "xhawk.inventory_agent",
+    "xhawk.inventory_agent.api",
+    "xhawk.inventory_agent.prompts",
+    "xhawk.inventory_agent.schemas",
+    "xhawk.inventory_agent.services",
+    "xhawk.starship_agent",
+    "xhawk.starship_agent.api",
+    "xhawk.starship_agent.prompts",
+    "xhawk.starship_agent.schemas",
+    "xhawk.starship_agent.services",
+    "xhawk.starship_agent.skills",
+    "xhawk.starship_agent.skills.aggregation",
+    "xhawk.starship_agent.skills.bundles",
+    "xhawk.starship_agent.skills.planning",
 ]
 
 [tool.setuptools.package-dir]
@@ -33,6 +47,28 @@ xhawk = "."
 "xhawk.app.repository" = "app/repository"
 "xhawk.app.schemas" = "app/schemas"
 "xhawk.app.services" = "app/services"
+"xhawk.inventory_agent" = "inventory_agent"
+"xhawk.inventory_agent.api" = "inventory_agent/api"
+"xhawk.inventory_agent.prompts" = "inventory_agent/prompts"
+"xhawk.inventory_agent.schemas" = "inventory_agent/schemas"
+"xhawk.inventory_agent.services" = "inventory_agent/services"
+"xhawk.starship_agent" = "starship_agent"
+"xhawk.starship_agent.api" = "starship_agent/api"
+"xhawk.starship_agent.prompts" = "starship_agent/prompts"
+"xhawk.starship_agent.schemas" = "starship_agent/schemas"
+"xhawk.starship_agent.services" = "starship_agent/services"
+"xhawk.starship_agent.skills" = "starship_agent/skills"
+"xhawk.starship_agent.skills.aggregation" = "starship_agent/skills/aggregation"
+"xhawk.starship_agent.skills.bundles" = "starship_agent/skills/bundles"
+"xhawk.starship_agent.skills.planning" = "starship_agent/skills/planning"
+
+[tool.setuptools.package-data]
+"xhawk.inventory_agent.prompts" = ["*.md"]
+"xhawk.starship_agent.prompts" = ["*.md"]
+"xhawk.starship_agent.skills" = ["*.md", "*.yaml"]
+"xhawk.starship_agent.skills.aggregation" = ["*.md"]
+"xhawk.starship_agent.skills.bundles" = ["*.md"]
+"xhawk.starship_agent.skills.planning" = ["*.md"]
 
 [tool.ruff]
 line-length = 120
@@ -47,6 +83,7 @@ python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
+explicit_package_bases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

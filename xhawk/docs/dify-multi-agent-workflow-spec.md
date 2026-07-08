@@ -2,6 +2,20 @@
 
 本文档描述 xHawk 从当前 Chatflow MVP 演进到 Dify Workflow 多智能体编排的技术路径。它是技术实现讨论稿，不要求本轮立即修改 Dify DSL 或后端 API。
 
+## 0. 当前落地状态
+
+已新增独立 Dify 模板：`dify/templates/_xHawk Starship Workflow MVP.yml`。
+
+这份模板是星航者 Agent 第一版画布入口，保留旧 `dify/templates/_xHawk Supply Chain Diagnosis MVP .yml` 作为诊断 MVP fallback。新模板采用双 LLM 节点：
+
+- `Starship Planning LLM`：读取 `starvoyager-skills.md`，执行 `intent_recognition` 和 `goal_decomposition`，输出 `PlanningOutput` JSON。
+- `Validate Task Plan`：调用 FastAPI `validate_skill_output`，使用 `skill_name=goal_decomposition` 校验规划输出。
+- `Inventory / Forecast / Procurement / Replenishment` 分支：MVP 阶段串行模拟专业 Agent 分支，优先复用现有诊断、批次、调拨和仿真工具。
+- `Starship Aggregator LLM`：执行 `conflict_resolution` 和 `strategy_ranking`，收敛专业 Agent 证据。
+- `Validate Aggregation`：调用 FastAPI `validate_skill_output`，使用 `skill_name=strategy_ranking` 校验收敛输出。
+
+FastAPI 不承载后端 planner，也不恢复 `/api/v1/starship/plan` 作为兜底。星航者智能执行发生在 Dify 画布中，FastAPI 只提供 Skill 输出校验和既有业务工具。
+
 ## 1. 当前 MVP Chatflow 基线
 
 当前 MVP 的稳定链路是：
@@ -35,24 +49,26 @@ MVP 基线应继续保留，作为多 Agent Workflow 的回退方案。
 
 ## 2. 多 Agent 目标 DAG
 
-目标 DAG：
+目标 DAG 按 xHawk 长期三层能力架构组织：星航者先做任务规划，再调度认知层、决策层和执行层 Agent。
 
 ```text
 事件/用户问题
 -> 参数抽取
 -> Context Pack 构建
 -> Knowledge Retrieval
--> 库存通：L1-L3 诊断
--> 并行专业 Agent 分支
-   -> 远见者：预测/生命周期解释
+-> 星航者：理解目标、任务规划、Agent 分派
+-> 认知层 Agent
+   -> 库存通：L1-L3 库存诊断、销售速率/安全库存解释
+   -> 远见者：统计预测、需求趋势、生命周期、外部因子缺口识别
+-> 决策层 Agent
    -> 采购通：PO/采购动作空间
    -> 补给通：调拨/批次/FEFO 可行性
--> 星航者：冲突收敛与方案排序
+   -> 星航者：冲突收敛、方案排序、风险取舍
 -> Simulation / Sandbox
 -> ReasonCard 生成
 -> ACTION_CONFIRM / Human Input
--> 知行者：提交动作
--> 回执解释
+-> 执行层知行者：提交动作、解释回执、记录状态
+-> 状态回流与收益闭环
 ```
 
 ### 2.1 编排原则
@@ -63,7 +79,8 @@ MVP 基线应继续保留，作为多 Agent Workflow 的回退方案。
 | Agent 做局部推理 | 每个 Agent 只处理自己的业务域。 |
 | Method Provider 做计算 | 库存金额、DII、FEFO、净收益等确定性计算不交给 LLM。 |
 | Knowledge Retrieval 只解释 | 知识库不生成事实，不覆盖 Tool 返回。 |
-| 星航者只收敛 | 星航者不重算专业 Agent 的数值结论。 |
+| 星航者先规划再收敛 | 星航者先理解用户目标、拆解任务、分派 Agent，再收敛专业 Agent 的证据和冲突；不重算专业 Agent 的数值结论。 |
+| 三层能力分阶段推进 | Workflow 按认知层（分析）→ 决策层（推理）→ 执行层（行动）推进，避免直接从诊断跳到执行。 |
 | Human Input 是动作门 | 调拨、促销、停采、参数调整必须有人审或二次确认。 |
 
 ## 3. Dify 节点设计
@@ -138,6 +155,27 @@ MVP 阶段如果 Dify Object 变量不稳定，继续使用 `current_tool_result
 
 ## 4. Agent 节点设计
 
+### 4.0 星航者任务规划节点
+
+星航者在专业 Agent 之前先运行一次规划节点，输出本轮任务拆解、Agent 分派和执行门控。
+
+| 项 | 设计 |
+|---|---|
+| 节点形态 | Planning LLM / Dify Agent 节点。 |
+| 输入 | 用户问题、参数抽取结果、Context Pack、Knowledge Context、可用工具白名单。 |
+| 工具白名单 | MVP 不直接调用计算工具；后续可查询本体元数据和历史任务模板。 |
+| 输出 | `TaskPlan`：`goal`、`subtasks`、`assigned_agent`、`required_tools`、`execution_gate`。 |
+| 禁止 | 不生成库存事实，不重算指标，不直接提交动作。 |
+
+Prompt 约束：
+
+```text
+你是星航者，先做任务规划而不是直接下结论。
+请把用户目标拆成可交给库存通、远见者、采购通、补给通、知行者的子任务。
+每个子任务必须说明目标、所需工具、预期输出和交接对象。
+不要替专业 Agent 计算 DII、FEFO、净收益或预测指标。
+```
+
 ### 4.1 库存通节点
 
 | 项 | 设计 |
@@ -160,18 +198,29 @@ Prompt 约束：
 
 | 项 | 设计 |
 |---|---|
-| 节点形态 | MVP 先用 LLM 节点；未来接预测 Method Provider。 |
-| 输入 | L1-L3 诊断结果、SKU 生命周期字段、预测/需求信号。 |
-| 工具白名单 | MVP 无新增工具；未来 `method_forecast_bias`、`method_lifecycle`。 |
-| 输出 | `ForecastInsight`。 |
-| 禁止 | 无预测数据时不得编造预测偏差。 |
+| 节点形态 | MVP 先用 LLM 节点；近期接统计预测 Method Provider；长期再接深度预测模型服务。 |
+| 输入 | L1-L3 诊断结果、SKU 生命周期字段、历史销量、历史预测、外部因子、供应商交期和在途信号。 |
+| 工具白名单 | MVP 无新增工具；近期 `method_statistical_forecast`、`method_forecast_bias`、`method_lifecycle`；长期再接深度预测服务。 |
+| 输出 | `ForecastInsight`、`StatisticalForecastSummary`、`missing_evidence`。 |
+| 禁止 | 无历史序列、预测基线或外部因子时不得编造预测偏差、置信区间或外部影响结论。 |
+
+近期统计预测能力：
+
+| 能力 | 输出 |
+|---|---|
+| 移动平均 / 指数平滑 | `mean_daily_demand`、`forecast_qty` |
+| 趋势判断 | `demand_direction=growing/stable/declining/unknown` |
+| 波动率 | `std_daily_demand`、`uncertainty_level` |
+| 置信区间 | `confidence_interval.lower/upper` |
+| 偏差评估 | `mape`、`wape`、`bias`、`forecast_bias_direction` |
+| 证据缺口 | `missing_evidence` |
 
 Prompt 约束：
 
 ```text
-你是远见者，只解释需求、预测偏差和生命周期风险。
-如果当前工具未返回预测偏差或未来需求曲线，必须写入 missing_evidence。
-不得生成当前库存事实。
+你是远见者，负责认知层的需求、预测偏差、生命周期、外部因子和保供风险分析。
+近期只能输出可解释统计预测结论；没有数据时必须写入 missing_evidence。
+不得生成当前库存事实，不得把天气/节日/促销/竞品等未接入信号当成事实。
 ```
 
 ### 4.3 采购通节点
@@ -247,7 +296,7 @@ SUBMITTED 只表示已提交或已生成提交回执，不代表业务系统执�
 
 ## 5. Workflow 并行与串行关系
 
-### 5.1 串行主链路
+### 5.1 三层串行主链路
 
 ```text
 Trigger / Chat Entry
@@ -255,24 +304,26 @@ Trigger / Chat Entry
 -> Classifier
 -> Context Pack Builder
 -> Knowledge Retrieval
--> Inventory Diagnosis
--> Expert Branches
--> Aggregation
+-> 星航者 Planning
+-> 认知层：Inventory Diagnosis + Forecast Analysis
+-> 决策层：Procurement / Replenishment Branches + Aggregation
 -> Simulation
 -> Human Input
--> Action Submit
+-> 执行层：Action Submit + Lifecycle Status Record
 -> Answer
 ```
 
-### 5.2 并行专家分支
+### 5.2 认知层与决策层分支
 
-并行条件：库存通已经产生足够的 `risk_events` 或 `action_recommendations`。
+认知层先回答“发生了什么、为什么、未来可能怎样”；决策层再回答“做什么、优先级如何、约束是什么”。
 
-| 分支 | 输入 | 输出 | 是否必跑 |
-|---|---|---|---|
-| 远见者 | L1-L3 结果、生命周期/预测字段 | `ForecastInsight` | 可选，缺少预测数据时输出 missing_evidence。 |
-| 采购通 | L3 风险、PO/在途字段、采购动作候选 | `ProcurementActionProposal` | 可选，有采购动作候选时运行。 |
-| 补给通 | SKU、仓库、风险事件、候选动作 | `ReplenishmentFeasibilityResult` | 有调拨/批次/短保风险时运行。 |
+| 能力层 | 分支 | 输入 | 输出 | 是否必跑 |
+|---|---|---|---|---|
+| 认知层 | 库存通 | Context Pack、仓库/品类/SKU 范围 | `InventoryDiagnosisInsight` | 必跑，除非问题只解释字段。 |
+| 认知层 | 远见者 | L1-L3 结果、历史销量、生命周期/预测字段、外部因子 | `ForecastInsight` | 可选；缺少预测数据时输出 `missing_evidence`。 |
+| 决策层 | 采购通 | L3 风险、PO/在途字段、采购动作候选 | `ProcurementActionProposal` | 可选，有采购动作候选时运行。 |
+| 决策层 | 补给通 | SKU、仓库、风险事件、候选动作 | `ReplenishmentFeasibilityResult` | 有调拨/批次/短保风险时运行。 |
+| 决策层 | 星航者收敛 | 所有认知层和决策层输出 | `DecisionSynthesis`、`OrchestratedReasonCard` | 需要生成经营建议时必跑。 |
 
 ### 5.3 聚合规则
 
@@ -284,7 +335,7 @@ Trigger / Chat Entry
 4. 对缺失证据输出 `missing_evidence`。
 5. 只给出“建议下一步”，动作执行交给知行者。
 
-## 6. Human Input / ACTION_CONFIRM 边界
+## 6. Human Input / ACTION_CONFIRM 与执行状态边界
 
 动作类操作必须经过确认：
 
@@ -306,6 +357,19 @@ ACTION 预确认
 -> 清空 pending_action_ids，action_confirmed=false
 ```
 
+执行状态边界：
+
+| 状态 | Dify / 外部系统来源 | 是否代表业务已执行 |
+|---|---|---|
+| `SUBMITTED` | `submit_actions` 回执或目标系统提交回执 | 否 |
+| `ACCEPTED_BY_TARGET_SYSTEM` | ERP/WMS/TMS 返回受理编号 | 否 |
+| `EXECUTING` | 目标系统任务状态为处理中 | 否 |
+| `EXECUTED` | 目标系统执行完成回执 | 是，但仍需校验 |
+| `VERIFIED` | xHawk 通过库存、采购、调拨或财务数据回流验证 | 是 |
+| `BENEFIT_CONFIRMED` | 财务/经营指标确认收益 | 是，且进入收益闭环 |
+
+MVP 阶段只承诺到 `SUBMITTED`；后续状态必须由审批系统、ERP/WMS/TMS、通知系统或财务/BI 回流证据触发，不能由 LLM 主观推进。
+
 ## 7. Method Provider 工具配置原则
 
 未来 Method Provider 应承载确定性计算：
@@ -314,6 +378,9 @@ ACTION 预确认
 |---|---|
 | 库存金额 | `method_inventory` |
 | 周转 / DII | `method_turnover` |
+| 销售速率 | `method_sales_velocity` |
+| 安全库存 | `method_safety_stock` |
+| 统计预测 | `method_statistical_forecast` |
 | 预测偏差 | `method_forecast_bias` |
 | 生命周期 | `method_lifecycle` |
 | 在途 PO | `method_po_in_transit` |

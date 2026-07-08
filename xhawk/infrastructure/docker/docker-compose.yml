@@ -19,7 +19,7 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - xhwak-network
+      - xhawk-network
 
   # Redis 缓存
   redis:
@@ -36,7 +36,7 @@ services:
       timeout: 3s
       retries: 5
     networks:
-      - xhwak-network
+      - xhawk-network
 
   # Text Embedding Inference: bge-m3 embedding 模型
   tei-bge-m3:
@@ -48,7 +48,7 @@ services:
       - ../../model/bge-m3:/models/bge-m3:ro
     command: --model-id /models/bge-m3
     networks:
-      - xhwak-network
+      - xhawk-network
 
   # Text Embedding Inference: bge-reranker-large rerank 模型
   tei-bge-reranker-large:
@@ -60,7 +60,7 @@ services:
       - ../../model/bge-reranker-large:/models/bge-reranker-large:ro
     command: --model-id /models/bge-reranker-large
     networks:
-      - xhwak-network
+      - xhawk-network
 
   # Qdrant 向量数据库（预留，暂不启用）
   # qdrant:
@@ -73,6 +73,132 @@ services:
   #     - qdrant_data:/qdrant/storage
   #   networks:
   #     - xhwak-network
+
+  # NebulaGraph metad 服务（元数据存储）
+  nebula-metad:
+    image: vesoft/nebula-metad:v3.8.0
+    container_name: xhawk-nebula-metad
+    ports:
+      - "9559:9559"
+      - "19559:19559"
+    volumes:
+      - nebula_meta_data:/usr/local/nebula/data/meta
+      - nebula_logs:/usr/local/nebula/logs
+    command:
+      - --meta_server_addrs=nebula-metad:9559
+      - --local_ip=nebula-metad
+      - --ws_ip=0.0.0.0
+      - --ws_http_port=19559
+      - --data_path=/usr/local/nebula/data/meta
+      - --log_dir=/usr/local/nebula/logs
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://0.0.0.0:19559/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - xhawk-network
+
+  # NebulaGraph graphd 服务（查询入口）
+  nebula-graphd:
+    image: vesoft/nebula-graphd:v3.8.0
+    container_name: xhawk-nebula-graphd
+    ports:
+      - "9669:9669"
+      - "19669:19669"
+    volumes:
+      - nebula_logs:/usr/local/nebula/logs
+    command:
+      - --meta_server_addrs=nebula-metad:9559
+      - --local_ip=nebula-graphd
+      - --ws_ip=0.0.0.0
+      - --ws_http_port=19669
+      - --log_dir=/usr/local/nebula/logs
+    depends_on:
+      nebula-metad:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://0.0.0.0:19669/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - xhawk-network
+
+  # NebulaGraph storaged 服务（数据存储）
+  nebula-storaged:
+    image: vesoft/nebula-storaged:v3.8.0
+    container_name: xhawk-nebula-storaged
+    ports:
+      - "9779:9779"
+      - "19779:19779"
+      - "19789:19789"
+    volumes:
+      - nebula_storage_data:/usr/local/nebula/data/storage
+      - nebula_logs:/usr/local/nebula/logs
+    command:
+      - --meta_server_addrs=nebula-metad:9559
+      - --local_ip=nebula-storaged
+      - --ws_ip=0.0.0.0
+      - --ws_http_port=19779
+      - --data_path=/usr/local/nebula/data/storage
+      - --log_dir=/usr/local/nebula/logs
+    depends_on:
+      nebula-metad:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://0.0.0.0:19779/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - xhawk-network
+
+  # NebulaGraph Console：用于注册 storaged 主机
+  nebula-console:
+    image: vesoft/nebula-console:v3.8.0
+    container_name: xhawk-nebula-console
+    entrypoint: ""
+    command:
+      - sh
+      - -c
+      - |
+        for i in `seq 1 60`; do
+          var=`nebula-console -addr nebula-graphd -port 9669 -u root -p nebula -e 'ADD HOSTS "nebula-storaged":9779'`;
+          if [ $$? -eq 0 ]; then
+            break;
+          fi;
+          sleep 2;
+          echo "Retry to add hosts, attempt $$i";
+        done && tail -f /dev/null;
+    depends_on:
+      nebula-graphd:
+        condition: service_healthy
+    networks:
+      - xhawk-network
+
+  # NebulaGraph Studio 可视化工具
+  nebula-studio:
+    image: vesoft/nebula-graph-studio:v3.10.0
+    container_name: xhawk-nebula-studio
+    ports:
+      - "7001:7001"
+    environment:
+      - PORT=7001
+      - NEBULA_SERVER_ADDRESS=nebula-graphd:9669
+    depends_on:
+      nebula-graphd:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:7001"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - xhawk-network
 
   # 应用服务（开发时可选）
   app:
@@ -95,13 +221,16 @@ services:
       - ../../tests:/app/tests
     command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
     networks:
-      - xhwak-network
+      - xhawk-network
 
 volumes:
   postgres_data:
   redis_data:
   # qdrant_data:
+  nebula_meta_data:
+  nebula_storage_data:
+  nebula_logs:
 
 networks:
-  xhwak-network:
+  xhawk-network:
     driver: bridge
