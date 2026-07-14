@@ -1,0 +1,108 @@
+<h2>设计二：运行追踪台布局</h2>
+<p class="subtitle">开发/测试人员从运行列表进入单次回放，并沿阶段时间线定位证据或错误</p>
+
+<div class="mockup">
+  <div class="mockup-header" style="display:flex;justify-content:space-between;align-items:center;">
+    <span>xHawk / 运行追踪 / tr_01J...</span>
+    <span style="font-size:12px;">2026-07-13 14:06:32　复制 Trace ID　导出 JSON</span>
+  </div>
+  <div class="mockup-body" style="padding:0;">
+    <div style="display:grid;grid-template-columns:210px minmax(460px,1fr) minmax(300px,.72fr);min-height:660px;">
+      <aside style="border-right:1px solid #cbd5e1;background:#f8fafc;padding:14px;">
+        <div class="label">阶段时间线</div>
+        <div style="margin-top:12px;display:grid;gap:5px;">
+          <div style="padding:10px;border-left:4px solid #16a34a;background:#fff;"><strong>✓ 请求接收</strong><br><small>Dify · 4 ms</small></div>
+          <div style="padding:10px;border-left:4px solid #16a34a;background:#fff;"><strong>✓ 意图识别</strong><br><small>Dify · 382 ms</small></div>
+          <div style="padding:10px;border-left:4px solid #16a34a;background:#fff;"><strong>✓ 任务规划</strong><br><small>星航者 · 1.2 s</small></div>
+          <div style="padding:10px;border-left:4px solid #16a34a;background:#fff;"><strong>✓ 规划校验</strong><br><small>FastAPI · 19 ms</small></div>
+          <div style="padding:10px;border-left:4px solid #16a34a;background:#fff;"><strong>✓ 库存通</strong><br><small>Agent · 864 ms</small></div>
+          <div style="padding:10px;border-left:4px solid #0f766e;background:#ccfbf1;"><strong>● 图谱查询</strong><br><small>NebulaGraph · 84 ms</small></div>
+          <div style="padding:10px;border-left:4px solid #16a34a;background:#fff;"><strong>✓ 规则与计算</strong><br><small>FastAPI · 36 ms</small></div>
+          <div style="padding:10px;border-left:4px solid #d97706;background:#fff;"><strong>! 证据缺口</strong><br><small>库存通 · 0 ms</small></div>
+          <div style="padding:10px;border-left:4px solid #16a34a;background:#fff;"><strong>✓ 聚合回答</strong><br><small>星航者 · 906 ms</small></div>
+        </div>
+      </aside>
+
+      <main style="padding:18px;border-right:1px solid #cbd5e1;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+          <div>
+            <div class="label">GRAPH_QUERY · SUCCESS</div>
+            <h3 style="margin:5px 0;">category_inventory_context</h3>
+            <p style="margin-top:0;">审计后的只读 nGQL 查询 · 12 行 · 84 ms</p>
+          </div>
+          <span style="padding:5px 8px;border:1px solid #16a34a;color:#166534;background:#f0fdf4;">成功</span>
+        </div>
+
+        <div style="display:flex;gap:18px;border-bottom:1px solid #cbd5e1;margin:14px 0 16px;">
+          <strong style="padding:8px 0;border-bottom:3px solid #0f766e;">概览</strong>
+          <span style="padding:8px 0;">输入</span>
+          <span style="padding:8px 0;">输出</span>
+          <span style="padding:8px 0;">证据</span>
+          <span style="padding:8px 0;">原始 JSON</span>
+        </div>
+
+        <div class="label">审计信息</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 16px;">
+          <div style="padding:10px;background:#f8fafc;border:1px solid #e2e8f0;"><small>安全模式</small><br><strong>只读模板</strong></div>
+          <div style="padding:10px;background:#f8fafc;border:1px solid #e2e8f0;"><small>语义意图</small><br><strong>品类库存下钻</strong></div>
+          <div style="padding:10px;background:#f8fafc;border:1px solid #e2e8f0;"><small>结果</small><br><strong>12 行</strong></div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="label">执行语句</div><small>复制</small>
+        </div>
+        <pre style="padding:14px;background:#0f172a;color:#e2e8f0;overflow:auto;border-radius:4px;">USE xhawk_ontology;
+MATCH (c:Category)-[:CATEGORY_HAS_SKU]->(s:SKU)
+      -[:SKU_HAS_ONHAND]->(i:OnhandInventory)
+WHERE c.category_id == "CAT-FRUIT"
+RETURN s.sku_id, i.warehouse_id, i.qty;</pre>
+
+        <div class="label" style="margin-top:16px;">结果预览</div>
+        <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;">
+          <thead><tr style="background:#f1f5f9;"><th style="text-align:left;padding:8px;border:1px solid #cbd5e1;">sku_id</th><th style="text-align:left;padding:8px;border:1px solid #cbd5e1;">warehouse_id</th><th style="text-align:right;padding:8px;border:1px solid #cbd5e1;">qty</th></tr></thead>
+          <tbody><tr><td style="padding:8px;border:1px solid #cbd5e1;">MAT-FR-005</td><td style="padding:8px;border:1px solid #cbd5e1;">SH001</td><td style="padding:8px;border:1px solid #cbd5e1;text-align:right;">1,280</td></tr><tr><td style="padding:8px;border:1px solid #cbd5e1;">MAT-FR-011</td><td style="padding:8px;border:1px solid #cbd5e1;">SH002</td><td style="padding:8px;border:1px solid #cbd5e1;text-align:right;">640</td></tr></tbody>
+        </table>
+      </main>
+
+      <aside style="padding:18px;background:#fff;">
+        <div class="label">运行摘要</div>
+        <h3 style="margin:6px 0;">水果品类库存结构分析</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;">
+          <div style="padding:10px;background:#f8fafc;"><small>状态</small><br><strong style="color:#166534;">成功</strong></div>
+          <div style="padding:10px;background:#f8fafc;"><small>总耗时</small><br><strong>3.49 s</strong></div>
+          <div style="padding:10px;background:#f8fafc;"><small>Agent</small><br><strong>星航者、库存通</strong></div>
+          <div style="padding:10px;background:#f8fafc;"><small>工具</small><br><strong>2 次</strong></div>
+        </div>
+
+        <div class="label">意图与规划</div>
+        <p><strong>意图：</strong>库存结构性失衡分析</p>
+        <p><strong>路由：</strong>星航者 → 库存通</p>
+        <p><strong>工具：</strong>inventory_analyze、semantic_query</p>
+
+        <div class="label" style="margin-top:18px;">关键证据</div>
+        <ul style="padding-left:18px;">
+          <li>CAT-FRUIT 包含 6 个 SKU</li>
+          <li>SH001 库存量最高</li>
+          <li>规则 INV-CATEGORY-003 命中</li>
+        </ul>
+
+        <div style="padding:12px;border-left:4px solid #d97706;background:#fffbeb;margin-top:16px;">
+          <strong>证据缺口 1 项</strong>
+          <p style="margin-bottom:0;">缺少未来 14 天促销计划，未判断促销消化能力。</p>
+        </div>
+
+        <div class="label" style="margin-top:18px;">关联标识</div>
+        <p><small>Dify run：wr_20260713_102<br>Snapshot：SNAP-20260713<br>Tenant：T001</small></p>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;padding:14px;background:#f8fafc;border-left:4px solid #334155;">
+  <strong>交互原则：</strong>左侧回答“执行到哪一步”，中间回答“这一步具体做了什么”，右侧回答“整次运行得出了什么以及还缺什么”。失败事件自动定位到错误标签，并保留此前成功阶段。
+</div>
+
+<div class="option" data-choice="console-layout-approved" onclick="toggleSelect(this)">
+  <div class="letter">✓</div>
+  <div class="content"><h3>追踪台布局符合开发/测试使用习惯</h3><p>确认后进入最终回答摘要卡片与异常处理设计。</p></div>
+</div>

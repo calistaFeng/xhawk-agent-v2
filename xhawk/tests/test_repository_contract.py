@@ -20,7 +20,6 @@ from app.repository import (
     InventoryAmount,
     InventoryBudget,
     InventoryTransaction,
-    PostgresGraphRepository,
     PurchaseOrder,
     PurchasePrice,
     ReplenishmentParam,
@@ -28,6 +27,7 @@ from app.repository import (
     StoreDemand,
     WarehouseInventory,
 )
+from app.repository.postgres import PostgresGraphRepository
 
 
 def test_mvp_ontology_mapping_is_explicit() -> None:
@@ -42,7 +42,7 @@ def test_mvp_ontology_mapping_is_explicit() -> None:
     assert ONTOLOGY_TAG_ALIASES["Lot"] == "BatchLot"
 
 
-def test_health_reports_postgres_repository_contract() -> None:
+def test_health_reports_nebula_repository_contract() -> None:
     client = TestClient(app)
 
     response = client.get("/health")
@@ -50,15 +50,22 @@ def test_health_reports_postgres_repository_contract() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["repository_type"] == "postgres"
-    assert body["repository"] == "PostgresGraphRepository"
+    assert body["repository_type"] == "nebula"
+    assert body["repository"] == "NebulaGraphRepository"
+    assert body["rule_source"] == "nebula"
 
 
-def test_repository_type_allows_postgres_and_nebula_runtime_sources() -> None:
-    assert Settings(repository_type="postgres").repository_type == "postgres"
+def test_repository_type_allows_only_nebula_runtime_source() -> None:
     assert Settings(repository_type="nebula").repository_type == "nebula"
     with pytest.raises(ValueError):
-        Settings(repository_type="legacy-demo")
+        Settings(repository_type="postgres")
+
+
+def test_rule_source_allows_only_nebula_runtime_sources() -> None:
+    assert Settings(rule_source="nebula").rule_source == "nebula"
+    assert Settings(rule_source="graph").rule_source == "graph"
+    with pytest.raises(ValueError):
+        Settings(rule_source="json")
 
 
 def test_action_submit_accepts_full_action_payloads() -> None:
@@ -414,7 +421,7 @@ def test_postgres_repository_reads_aquilair_object_table() -> None:
 
     repository = PostgresGraphRepository("sqlite:///:memory:", tenant_id="T001")
     repository._engine = engine
-    repository._session_factory = lambda: Session(engine)  # type: ignore[method-assign]
+    repository._session_factory = lambda: Session(engine)  # type: ignore[assignment]
 
     assert repository.categories()[0].category_id == "CAT-SQL"
     assert repository.skus()[0].sku_id == "SKU-SQL"

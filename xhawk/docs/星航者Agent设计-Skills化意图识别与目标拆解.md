@@ -194,7 +194,7 @@ xhawk/starship_agent/skills/
       "task_id": "T1",
       "assigned_agent": "库存通",
       "objective": "识别当前库存异常",
-      "required_tools": ["diagnose_l1", "diagnose_l2"],
+      "required_tools": ["inventory_analyze"],
       "expected_output": "InventoryDiagnosisInsight"
     },
     {

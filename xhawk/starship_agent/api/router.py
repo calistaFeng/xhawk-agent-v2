@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from time import perf_counter
 from typing import Any
 
 from fastapi import APIRouter
 from pydantic import ValidationError
+
+from app.core.tracing import trace_recorder
+from app.schemas.tracing import TraceEventSource, TraceEventStatus, TraceStage
 
 from ..schemas import (
     AggregationOutput,
@@ -13,30 +17,14 @@ from ..schemas import (
     ValidateSkillOutputRequest,
     ValidateSkillOutputResponse,
 )
-
-KNOWN_TOOLS = {
-    "diagnose_l1",
-    "diagnose_l2",
-    "diagnose_l3",
-    "diagnose_l4",
-    "diagnose_l5",
-    "run_simulation",
-    "submit_actions",
-    "semantic_query",
-    "forecast_demand",
-    "method_statistical_forecast",
-    "method_forecast_bias",
-    "method_lifecycle",
-    "method_po_in_transit",
-    "method_po_adjustable",
-}
+from ..services import AgentRegistryService, load_default_agent_registry
 
 FORBIDDEN_TOOL_KEYWORDS = ("sql", "ngql", "cypher", "raw_query", "query_raw")
 
 LEVEL_REQUIRED_TOOLS = {
-    "L1": {"diagnose_l1"},
-    "L2": {"diagnose_l2"},
-    "L3": {"diagnose_l3"},
+    "L1": {"inventory_analyze"},
+    "L2": {"inventory_analyze"},
+    "L3": {"inventory_analyze"},
     "L4": {"diagnose_l4"},
     "L5": {"diagnose_l5"},
     "SIM": {"run_simulation"},
@@ -66,26 +54,48 @@ def create_router() -> APIRouter:
 
     @router.post("/validate-skill-output", response_model=ValidateSkillOutputResponse)
     def validate_skill_output(payload: ValidateSkillOutputRequest) -> ValidateSkillOutputResponse:
+        trace_recorder.bind(payload.trace_id)
+        started_at = perf_counter()
         errors: list[str] = []
         warnings: list[str] = []
 
         try:
+            registry = load_default_agent_registry()
             if payload.skill_name == "intent_recognition":
                 intent = _validate_intent_recognition(payload.output)
                 warnings.extend(_intent_warnings(intent))
             elif payload.skill_name == "goal_decomposition":
                 planning = PlanningOutput.model_validate(payload.output)
-                errors.extend(_planning_errors(planning))
-                warnings.extend(_planning_warnings(planning))
+                errors.extend(_planning_errors(planning, registry))
+                warnings.extend(_planning_warnings(planning, registry))
             elif payload.skill_name == "conflict_resolution":
                 _validate_conflict_resolution(payload.output)
             elif payload.skill_name == "strategy_ranking":
                 aggregation = AggregationOutput.model_validate(payload.output)
+                errors.extend(_aggregation_errors(aggregation, registry))
                 warnings.extend(_aggregation_warnings(aggregation))
         except ValidationError as exc:
             errors.extend(_format_validation_errors(exc))
 
-        return ValidateSkillOutputResponse(valid=not errors, errors=errors, warnings=warnings)
+        result = ValidateSkillOutputResponse(valid=not errors, errors=errors, warnings=warnings)
+        trace_recorder.record(
+            source=TraceEventSource.FASTAPI,
+            stage=TraceStage.VALIDATE,
+            event_type="SKILL_OUTPUT_VALIDATED",
+            name=payload.skill_name,
+            status=(
+                TraceEventStatus.ERROR
+                if errors
+                else TraceEventStatus.WARNING
+                if warnings
+                else TraceEventStatus.SUCCESS
+            ),
+            input={"skill_name": payload.skill_name, "output": payload.output},
+            output=result.model_dump(mode="json"),
+            error={"type": "SkillValidationError", "messages": errors} if errors else None,
+            duration_ms=int((perf_counter() - started_at) * 1000),
+        )
+        return result
 
     return router
 
@@ -124,15 +134,16 @@ def _intent_warnings(output: IntentRecognition) -> list[str]:
     return warnings
 
 
-def _planning_errors(output: PlanningOutput) -> list[str]:
+def _planning_errors(output: PlanningOutput, registry: AgentRegistryService) -> list[str]:
     errors: list[str] = []
     subtasks = output.task_plan.subtasks
     task_ids = {task.task_id for task in subtasks}
     all_tools = {tool for task in subtasks for tool in task.required_tools}
 
-    unknown_tools = sorted(tool for tool in all_tools if tool not in KNOWN_TOOLS)
+    known_tools = registry.known_tool_names()
+    unknown_tools = sorted(tool for tool in all_tools if tool not in known_tools)
     if unknown_tools:
-        errors.append(f"TaskPlan.required_tools 包含未登记工具：{', '.join(unknown_tools)}。")
+        errors.append(f"TaskPlan.required_tools 包含 Agent Registry 未登记工具：{', '.join(unknown_tools)}。")
 
     forbidden_tools = sorted(
         tool for tool in all_tools if any(keyword in tool.lower() for keyword in FORBIDDEN_TOOL_KEYWORDS)
@@ -141,6 +152,18 @@ def _planning_errors(output: PlanningOutput) -> list[str]:
         errors.append(f"TaskPlan.required_tools 包含未治理自由查询工具：{', '.join(forbidden_tools)}。")
 
     for task in subtasks:
+        agent = registry.get_by_name(task.assigned_agent)
+        if agent is None:
+            errors.append(f"{task.task_id}.assigned_agent 未登记在 Agent Registry：{task.assigned_agent}。")
+        else:
+            disallowed_tools = sorted(tool for tool in task.required_tools if tool not in set(agent.tool_whitelist))
+            if disallowed_tools:
+                allowed = ", ".join(agent.tool_whitelist) if agent.tool_whitelist else "无"
+                errors.append(
+                    f"{task.task_id}.required_tools 越过 {task.assigned_agent} 工具白名单："
+                    f"{', '.join(disallowed_tools)}；允许工具：{allowed}。"
+                )
+
         missing_dependencies = sorted(dep for dep in task.depends_on if dep not in task_ids)
         if missing_dependencies:
             errors.append(f"{task.task_id}.depends_on 引用了不存在的任务：{', '.join(missing_dependencies)}。")
@@ -151,7 +174,7 @@ def _planning_errors(output: PlanningOutput) -> list[str]:
     return errors
 
 
-def _planning_warnings(output: PlanningOutput) -> list[str]:
+def _planning_warnings(output: PlanningOutput, registry: AgentRegistryService) -> list[str]:
     warnings: list[str] = []
     subtasks = output.task_plan.subtasks
     all_tools = {tool for task in subtasks for tool in task.required_tools}
@@ -167,6 +190,19 @@ def _planning_warnings(output: PlanningOutput) -> list[str]:
 
     if any(task.assigned_agent == "远见者" for task in subtasks) and not output.intent.requires_forecast:
         warnings.append("TaskPlan 分派了远见者，但 intent.requires_forecast=false。")
+
+    for task in subtasks:
+        agent = registry.get_by_name(task.assigned_agent)
+        if agent and agent.status == "handoff_only" and task.required_tools:
+            warnings.append(
+                f"{task.task_id}.assigned_agent={task.assigned_agent} 当前状态为 handoff_only，"
+                "只能作为转交目标，不应在当前阶段描述为已执行事实来源。"
+            )
+        if agent and agent.status in {"planned", "disabled"}:
+            warnings.append(
+                f"{task.task_id}.assigned_agent={task.assigned_agent} 当前状态为 {agent.status}，"
+                "不能作为当前可执行 Agent。"
+            )
 
     required_tools = LEVEL_REQUIRED_TOOLS.get(output.intent.intent_level, set())
     missing_tools = sorted(required_tools - all_tools)
@@ -198,6 +234,21 @@ def _planning_warnings(output: PlanningOutput) -> list[str]:
         warnings.append("部分 Subtask.routing_reason 为空，后续难以审计 Agent 路由依据。")
 
     return warnings
+
+
+def _aggregation_errors(output: AggregationOutput, registry: AgentRegistryService) -> list[str]:
+    errors: list[str] = []
+    for item in output.decision_synthesis.reason_card.evidence_chain:
+        agent = registry.get_by_name(item.agent)
+        if agent is None:
+            errors.append(f"reason_card.evidence_chain 包含未登记 Agent：{item.agent}。")
+            continue
+        if agent.status in {"handoff_only", "planned", "disabled"}:
+            errors.append(
+                f"reason_card.evidence_chain 把 {item.agent} 当作已执行事实来源，"
+                f"但该 Agent 当前状态为 {agent.status}。"
+            )
+    return errors
 
 
 def _aggregation_warnings(output: AggregationOutput) -> list[str]:

@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.core.config import settings
 from app.repository import NebulaGraphQueryRepository
+from ontology.rules import GraphRuleSource
 from scripts.seed_demo_ontology import DEMO_ACTION_ID, DEMO_RISK_EVENT_ID
 
 GRAPH_SPACE = "xhawk_ontology"
@@ -31,6 +32,8 @@ EXPECTED_TAGS = {
     "TransferInTransit",
     "RiskEvent",
     "ActionRecommendation",
+    "RulePolicy",
+    "OntologyRule",
 }
 
 EXPECTED_EDGES = {
@@ -55,6 +58,7 @@ EXPECTED_EDGES = {
     "RISK_OCCURS_ON_SKU",
     "RISK_OCCURS_ON_WAREHOUSE",
     "RISK_RECOMMENDS_ACTION",
+    "OVERRIDES_RULE",
 }
 
 FORBIDDEN_TAGS = {"OrgWarehouse", "Lot"}
@@ -120,6 +124,11 @@ def main() -> int:
             f'GO FROM "{risk_vid}" OVER RISK_RECOMMENDS_ACTION YIELD dst(edge);',
             (action_vid,),
         ),
+        SmokeCheck(
+            "OntologyRule vertex",
+            f'FETCH PROP ON OntologyRule "{tenant_id}:OntologyRule:GLOBAL:GLOBAL:grade.category.dii_p0" YIELD properties(vertex);',
+            ("grade.category.dii_p0", "THRESHOLD", "inventory_planning"),
+        ),
     ]
     for check in checks:
         _run_check(check)
@@ -132,6 +141,12 @@ def main() -> int:
     if str(DEMO_ACTION_ID) not in {action.object_id for action in risk_path.action_recommendations}:
         raise RuntimeError("Nebula adapter 未查到 RiskEvent -> ActionRecommendation")
     print("✓ Nebula read-only adapter")
+
+    # 规则中心必须能通过真实 NebulaGraph 读取 OntologyRule，避免生产配置切到 RULE_SOURCE=nebula 后空跑。
+    rules = GraphRuleSource(repository).load_rules()
+    if "grade.category.dii_p0" not in {rule.key for rule in rules}:
+        raise RuntimeError("GraphRuleSource 未查到 grade.category.dii_p0")
+    print(f"✓ GraphRuleSource -> {len(rules)} rules")
 
     print("✓ NebulaGraph 投影 smoke test 通过")
     return 0

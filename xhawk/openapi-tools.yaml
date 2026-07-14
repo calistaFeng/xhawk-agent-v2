@@ -12,64 +12,6 @@ paths:
       responses:
         "200":
           description: Latest snapshot metadata.
-  /api/v1/diagnosis/l1:
-    post:
-      operationId: diagnose_l1
-      summary: Run global L1 inventory diagnosis.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WarehouseScopeRequest"
-            examples:
-              all_warehouses:
-                value:
-                  snapshot_id: null
-                  warehouse_scope: []
-      responses:
-        "200":
-          description: L1 diagnosis result.
-  /api/v1/diagnosis/l2:
-    post:
-      operationId: diagnose_l2
-      summary: Run L2 category structure diagnosis.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/L2Request"
-            examples:
-              fruit_category:
-                value:
-                  snapshot_id: null
-                  warehouse_scope: []
-                  category_id: CAT-FRUIT
-      responses:
-        "200":
-          description: L2 diagnosis result.
-  /api/v1/diagnosis/l3:
-    post:
-      operationId: diagnose_l3
-      summary: Run L3 SKU risk diagnosis.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/L3Request"
-            examples:
-              fruit_category:
-                value:
-                  snapshot_id: null
-                  warehouse_scope: []
-                  category_id: CAT-FRUIT
-                  sku_ids: []
-                  scan_mode: focused
-      responses:
-        "200":
-          description: L3 diagnosis result.
   /api/v1/diagnosis/l4:
     post:
       operationId: diagnose_l4
@@ -250,6 +192,59 @@ paths:
       responses:
         "200":
           description: Deterministic sell-through probability calculation.
+  /api/v1/calc/near_expiry_amount:
+    post:
+      operationId: calc_near_expiry_amount
+      summary: Calculate near-expiry batch inventory amount for a category/warehouse scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalcNearExpiryAmountRequest"
+            examples:
+              fruit_all_warehouses:
+                value:
+                  category_id: CAT-FRUIT
+                  warehouse_id: null
+      responses:
+        "200":
+          description: Deterministic near-expiry amount calculation.
+  /api/v1/calc/dead_stock_amount:
+    post:
+      operationId: calc_dead_stock_amount
+      summary: Calculate dead-stock inventory amount for a category/warehouse scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalcDeadStockAmountRequest"
+            examples:
+              fruit_all_warehouses:
+                value:
+                  category_id: CAT-FRUIT
+                  warehouse_id: null
+      responses:
+        "200":
+          description: Deterministic dead-stock amount calculation.
+  /api/v1/calc/abc_breakdown:
+    post:
+      operationId: calc_abc_breakdown
+      summary: Calculate ABC class inventory value share for a category scope (or all categories).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalcAbcBreakdownRequest"
+            examples:
+              fruit_category:
+                value:
+                  category_id: CAT-FRUIT
+      responses:
+        "200":
+          description: Deterministic ABC breakdown calculation.
   /api/v1/graph/semantic/query:
     post:
       operationId: semantic_query
@@ -313,7 +308,7 @@ paths:
                         - task_id: T1
                           assigned_agent: 库存通
                           objective: 识别当前库存异常和风险 SKU。
-                          required_tools: [diagnose_l3]
+                          required_tools: [inventory_analyze]
                           routing_reason: 用户问题包含库存高，需要库存通先给出风险事实。
                           depends_on: []
                           expected_output: InventoryDiagnosisInsight
@@ -345,7 +340,7 @@ paths:
                         conclusion: 当前建议先完成批次效期校验。
                         evidence_chain:
                           - agent: 库存通
-                            source: diagnose_l3
+                            source: inventory_analyze
                             claim: 水蜜桃存在高库存风险。
                         recommended_path: [L3, L5, ACTION_CONFIRM]
                         final_next_step: 先触发补给通 L5 批次效期校验。
@@ -353,79 +348,64 @@ paths:
       responses:
         "200":
           description: Validation result for Starship Agent skill output.
-  /api/v1/agent/inventory/assemble-report:
+  /api/v1/agent/inventory/analyze:
     post:
-      operationId: assemble_inventory_report
-      summary: Assemble an InventoryDiagnosisReport skeleton from L1-L3 diagnosis results (narrative left null).
+      operationId: inventory_analyze
+      summary: Run flexible inventory analysis from a Starship task envelope; may query graph facts, compare, distribute, trend, or drill into L1-L3 diagnosis.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AssembleReportRequest"
+              $ref: "#/components/schemas/InventoryAnalysisTask"
             examples:
-              l3_sku_scope:
+              category_warehouse_distribution:
                 value:
-                  l1: null
-                  l2: null
-                  l3:
-                    diagnosis_id: DIAG-L3-0001
-                    snapshot_id: SNAP-2026-07-07
-                    risk_events: []
-                    action_recommendations: []
-                    investigations: []
-                    next_steps: []
-                  scope:
-                    category_id: CAT-FRUIT
-                    warehouse_scope: [SH001]
-                    sku_ids: [MAT-FR-005]
-                    horizon_days: 14
+                  task_id: TASK-INV-ANALYSIS-001
+                  user_query: 各品类在不同仓库的分布情况
+                  task_type: auto
+                  metrics: []
+                  dimensions: []
+                  filters: {}
+              category_compare:
+                value:
+                  task_id: TASK-INV-ANALYSIS-002
+                  user_query: 对比水果和蔬菜品类库存风险
+                  task_type: auto
+                  need_diagnosis: true
       responses:
         "200":
-          description: InventoryDiagnosisReport skeleton with narrative=null, ready for LLM narrative generation.
-  /api/v1/agent/inventory/validate-report:
+          description: Inventory analysis plan, structured analysis report, and optional L1-L3 diagnosis drilldown result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryAnalysisResult"
+  /api/v1/traces/workflow/complete:
     post:
-      operationId: validate_inventory_report
-      summary: Validate the final InventoryDiagnosisReport after Dify LLM fills in the narrative field.
+      operationId: complete_workflow_trace
+      summary: Persist Dify planning, Agent, tool, aggregation, and answer milestones for completed-run replay.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ValidateReportRequest"
-            examples:
-              healthy_report:
-                value:
-                  report:
-                    report_id: INV-REPORT-SNAP-2026-07-07
-                    snapshot_id: SNAP-2026-07-07
-                    scope:
-                      category_id: CAT-FRUIT
-                      warehouse_scope: [SH001]
-                      sku_ids: [MAT-FR-005]
-                      horizon_days: 14
-                    diagnosis_level: L3
-                    status: Healthy
-                    severity: P3
-                    total_inventory_value: 0
-                    global_dii: null
-                    top_categories: []
-                    risk_events: []
-                    action_recommendations: []
-                    drill_down_targets: {}
-                    narrative:
-                      summary: 当前范围库存健康，无需干预。
-                      risk_analysis: 未发现超储或短缺风险事件。
-                      key_findings: []
+              $ref: "#/components/schemas/WorkflowTraceCompleteRequest"
       responses:
         "200":
-          description: Validation result for the assembled InventoryDiagnosisReport.
+          description: Trace completion status and Markdown process summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkflowTraceCompleteResponse"
 components:
   schemas:
     ValidateSkillOutputRequest:
       type: object
       required: [skill_name, output]
       properties:
+        trace_id:
+          type: string
+          nullable: true
         skill_name:
           type: string
           enum: [intent_recognition, goal_decomposition, conflict_resolution, strategy_ranking]
@@ -467,53 +447,206 @@ components:
         horizon_days:
           type: integer
           default: 0
-    AssembleReportRequest:
+    TimeWindow:
       type: object
-      required: [scope]
       properties:
-        l1:
-          type: object
+        start_date:
+          type: string
           nullable: true
-          additionalProperties: true
-        l2:
-          type: object
+        end_date:
+          type: string
           nullable: true
-          additionalProperties: true
-        l3:
-          type: object
+        relative_days:
+          type: integer
           nullable: true
-          additionalProperties: true
-        scope:
-          $ref: "#/components/schemas/ReportScope"
-    InventoryDiagnosisReport:
+        granularity:
+          type: string
+          default: snapshot
+          enum: [snapshot, day, week, month]
+    InventoryAnalysisSubject:
       type: object
-      description: >-
-        库存通报告骨架/最终形态；assemble-report 返回 narrative=null 的骨架，
-        Dify LLM 填充 narrative 后再交给 validate-report 校验。
-      additionalProperties: true
-    ValidateReportRequest:
-      type: object
-      required: [report]
+      required: [subject_type, subject_id]
       properties:
-        report:
-          type: object
-          additionalProperties: true
-    ValidateReportResponse:
+        subject_type:
+          type: string
+          enum: [GLOBAL, CATEGORY, SKU, WAREHOUSE, SKU_WAREHOUSE]
+        subject_id:
+          type: string
+        display_name:
+          type: string
+          default: ""
+    InventoryAnalysisTask:
       type: object
-      required: [valid, errors, warnings]
+      required: [task_id, user_query]
+      description: 库存通 Agent 的通用分析任务；后端自动规划分布、对比、事实查询、趋势或 L1-L3 诊断下钻。
       properties:
-        valid:
-          type: boolean
-        errors:
+        task_id:
+          type: string
+        trace_id:
+          type: string
+          nullable: true
+        user_query:
+          type: string
+        task_type:
+          type: string
+          default: auto
+          enum: [auto, diagnosis, fact_query, comparison, distribution, trend, root_cause, recommendation]
+        analysis_goal:
+          type: string
+          default: ""
+        subjects:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/InventoryAnalysisSubject"
+        metrics:
           type: array
           default: []
           items:
             type: string
+        dimensions:
+          type: array
+          default: []
+          items:
+            type: string
+        time_window:
+          $ref: "#/components/schemas/TimeWindow"
+        filters:
+          type: object
+          default: {}
+          additionalProperties: true
+        need_diagnosis:
+          type: boolean
+          nullable: true
+        constraints:
+          type: object
+          default: {}
+          additionalProperties: true
+    InventoryAnalysisPlan:
+      type: object
+      additionalProperties: true
+      description: 后端生成的通用分析计划，包含图谱取数需求、分析算子和是否下钻诊断。
+    InventoryAnalysisReport:
+      type: object
+      additionalProperties: true
+      description: 库存通通用分析报告，包含 rows、insights、risk_ranking、diagnosis_recommendation 和 missing_evidence。
+    InventoryAnalysisResult:
+      type: object
+      required: [task_id, plan, report]
+      properties:
+        task_id:
+          type: string
+        plan:
+          $ref: "#/components/schemas/InventoryAnalysisPlan"
+        report:
+          $ref: "#/components/schemas/InventoryAnalysisReport"
+        diagnosis_result:
+          nullable: true
+          oneOf:
+            - $ref: "#/components/schemas/DiagnosisRunResult"
+    DiagnosisPlanNode:
+      type: object
+      required: [node_id, level, target_type, target_ids, depends_on, execution_policy]
+      properties:
+        node_id:
+          type: string
+        level:
+          type: string
+          enum: [L1, L2, L3]
+        target_type:
+          type: string
+          enum: [GLOBAL, CATEGORY, SKU, SKU_WAREHOUSE]
+        target_ids:
+          type: array
+          default: []
+          items:
+            type: string
+        depends_on:
+          type: array
+          default: []
+          items:
+            type: string
+        execution_policy:
+          type: string
+          enum: [required, optional_context, downstream_generated]
+    DiagnosisPlanEdge:
+      type: object
+      required: [source, target, reason]
+      properties:
+        source:
+          type: string
+        target:
+          type: string
+        reason:
+          type: string
+    DiagnosisPlan:
+      type: object
+      required: [plan_id, task_id, strategy, nodes, edges, parallel_groups, reason]
+      properties:
+        plan_id:
+          type: string
+        task_id:
+          type: string
+        strategy:
+          type: string
+          enum: [l1_only, l2_direct, l3_direct, progressive_drilldown, full_diagnosis]
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiagnosisPlanNode"
+        edges:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/DiagnosisPlanEdge"
+        parallel_groups:
+          type: array
+          default: []
+          items:
+            type: array
+            items:
+              type: string
+        reason:
+          type: string
+    DiagnosisRunResult:
+      type: object
+      required: [task_id, plan, l2_results, l3_results, report, warnings, missing_evidence]
+      properties:
+        task_id:
+          type: string
+        plan:
+          $ref: "#/components/schemas/DiagnosisPlan"
+        l1:
+          nullable: true
+          oneOf:
+            - $ref: "#/components/schemas/L1DiagnosisResponse"
+        l2_results:
+          type: object
+          default: {}
+          additionalProperties:
+            $ref: "#/components/schemas/L2DiagnosisResponse"
+        l3_results:
+          type: object
+          default: {}
+          additionalProperties:
+            $ref: "#/components/schemas/L3DiagnosisResponse"
+        report:
+          $ref: "#/components/schemas/InventoryDiagnosisReport"
         warnings:
           type: array
           default: []
           items:
             type: string
+        missing_evidence:
+          type: array
+          default: []
+          items:
+            type: string
+    InventoryDiagnosisReport:
+      type: object
+      description: >-
+        库存通内部 L1-L3 诊断报告骨架；当前对外主报告为 InventoryAnalysisReport。
+      additionalProperties: true
     PlanningOutput:
       type: object
       required: [intent, task_plan]
@@ -791,10 +924,392 @@ components:
           default: {}
           nullable: false
           additionalProperties: true
+    EvidenceItem:
+      type: object
+      required: [metric, value, explanation]
+      properties:
+        metric:
+          type: string
+        value:
+          description: Any JSON value captured by the evidence metric.
+        explanation:
+          type: string
+    L1KeyMetric:
+      type: object
+      required: [metric, value, unit, explanation]
+      properties:
+        metric:
+          type: string
+        value:
+          description: Any JSON value captured by the L1 metric.
+        unit:
+          type: string
+          nullable: true
+        explanation:
+          type: string
+    L1AnomalyClassification:
+      type: object
+      required: [primary_status, severity, anomaly_types, reason_codes]
+      properties:
+        primary_status:
+          type: string
+          enum: [Healthy, Overstock, StructuralImbalance, PerishabilityRisk, ShortageRisk]
+        severity:
+          type: string
+          enum: [P0, P1, P2, P3]
+        anomaly_types:
+          type: array
+          default: []
+          items:
+            type: string
+        reason_codes:
+          type: array
+          default: []
+          items:
+            type: string
+    L1PriorityCategory:
+      type: object
+      required: [rank, category_id, category_name, status, severity, priority_score, priority_reason, overstock_amount, dii, next_step]
+      properties:
+        rank:
+          type: integer
+        category_id:
+          type: string
+        category_name:
+          type: string
+        status:
+          type: string
+          enum: [Healthy, Overstock, StructuralImbalance, PerishabilityRisk, ShortageRisk]
+        severity:
+          type: string
+          enum: [P0, P1, P2, P3]
+        priority_score:
+          type: number
+        priority_reason:
+          type: string
+        overstock_amount:
+          type: number
+        dii:
+          type: number
+        next_step:
+          type: string
+          default: DRILL_TO_L2
+    L1TrendSummary:
+      type: object
+      required: [trend_status, direction, basis, missing_evidence]
+      properties:
+        trend_status:
+          type: string
+          enum: [RISING_RISK, FALLING_RISK, STABLE, UNKNOWN]
+        direction:
+          type: string
+          enum: [UP, DOWN, FLAT, UNKNOWN]
+          default: UNKNOWN
+        basis:
+          type: string
+        missing_evidence:
+          type: array
+          default: []
+          items:
+            type: string
+    L1EvidenceChainItem:
+      type: object
+      required: [claim, evidence_refs, metrics, conclusion]
+      properties:
+        claim:
+          type: string
+        evidence_refs:
+          type: array
+          default: []
+          items:
+            type: string
+        metrics:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/EvidenceItem"
+        conclusion:
+          type: string
+    L1DrillDownNavigation:
+      type: object
+      required: [next_level, target_type, target_ids, reason, request_payload]
+      properties:
+        next_level:
+          type: string
+          enum: [L2, L3, L4, L5, SIM, ACTION_CONFIRM]
+        target_type:
+          type: string
+        target_ids:
+          type: array
+          default: []
+          items:
+            type: string
+        reason:
+          type: string
+        request_payload:
+          type: object
+          default: {}
+          additionalProperties: true
+    L1DiagnosisResponse:
+      type: object
+      required:
+        - diagnosis_id
+        - snapshot_id
+        - status
+        - severity
+        - tags
+        - summary
+        - total_inventory_value
+        - corrected_max_value
+        - global_dii
+        - top_categories
+        - risk_events
+        - action_recommendations
+        - next_steps
+        - key_metrics
+        - anomaly_classification
+        - priority_categories
+        - trend_summary
+        - evidence_chain
+        - drill_down_navigation
+      properties:
+        diagnosis_id:
+          type: string
+        snapshot_id:
+          type: string
+        status:
+          type: string
+          enum: [Healthy, Overstock, StructuralImbalance, PerishabilityRisk, ShortageRisk]
+        severity:
+          type: string
+          enum: [P0, P1, P2, P3]
+        tags:
+          type: array
+          default: []
+          items:
+            type: string
+        summary:
+          type: string
+        total_inventory_value:
+          type: number
+        corrected_max_value:
+          type: number
+        global_dii:
+          type: number
+        top_categories:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        risk_events:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        action_recommendations:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        next_steps:
+          type: array
+          default: []
+          items:
+            type: string
+        key_metrics:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/L1KeyMetric"
+        anomaly_classification:
+          $ref: "#/components/schemas/L1AnomalyClassification"
+        priority_categories:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/L1PriorityCategory"
+        trend_summary:
+          $ref: "#/components/schemas/L1TrendSummary"
+        evidence_chain:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/L1EvidenceChainItem"
+        drill_down_navigation:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/L1DrillDownNavigation"
+    L2DiagnosisResponse:
+      type: object
+      required:
+        - diagnosis_id
+        - snapshot_id
+        - category_id
+        - category_name
+        - status
+        - severity
+        - summary
+        - structure_breakdown
+        - root_cause_analysis
+        - core_sku_analysis
+        - longtail_capital_analysis
+        - perishable_deterioration
+        - role_lifecycle_mismatch
+        - evidence_chain
+        - drill_down_targets
+        - risk_events
+        - action_recommendations
+        - next_steps
+        - missing_evidence
+      properties:
+        diagnosis_id:
+          type: string
+        snapshot_id:
+          type: string
+        category_id:
+          type: string
+        category_name:
+          type: string
+        status:
+          type: string
+          enum: [Healthy, Overstock, StructuralImbalance, PerishabilityRisk, ShortageRisk]
+        severity:
+          type: string
+          enum: [P0, P1, P2, P3]
+        summary:
+          type: string
+        structure_breakdown:
+          type: object
+          additionalProperties: true
+        root_cause_analysis:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        core_sku_analysis:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        longtail_capital_analysis:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        perishable_deterioration:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        role_lifecycle_mismatch:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        evidence_chain:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        drill_down_targets:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        risk_events:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        action_recommendations:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        next_steps:
+          type: array
+          default: []
+          items:
+            type: string
+        missing_evidence:
+          type: array
+          default: []
+          items:
+            type: string
+    L3DiagnosisResponse:
+      type: object
+      required:
+        - diagnosis_id
+        - snapshot_id
+        - scan_scope
+        - sku_warehouse_risks
+        - risk_events
+        - action_recommendations
+        - root_cause_trace
+        - next_steps
+        - missing_evidence
+      properties:
+        diagnosis_id:
+          type: string
+        snapshot_id:
+          type: string
+        scan_scope:
+          type: object
+          additionalProperties: true
+        sku_warehouse_risks:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        risk_events:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        action_recommendations:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        root_cause_trace:
+          type: array
+          default: []
+          items:
+            type: object
+            additionalProperties: true
+        next_steps:
+          type: array
+          default: []
+          items:
+            type: string
+        missing_evidence:
+          type: array
+          default: []
+          items:
+            type: string
     WarehouseScopeRequest:
       type: object
       required: [warehouse_scope]
       properties:
+        trace_id:
+          type: string
+          nullable: true
         snapshot_id:
           type: string
           nullable: true
@@ -854,6 +1369,9 @@ components:
       type: object
       required: [warehouse_scope]
       properties:
+        trace_id:
+          type: string
+          nullable: true
         snapshot_id:
           type: string
           nullable: true
@@ -881,6 +1399,9 @@ components:
     L5Request:
       type: object
       properties:
+        trace_id:
+          type: string
+          nullable: true
         snapshot_id:
           type: string
           nullable: true
@@ -909,6 +1430,9 @@ components:
       type: object
       required: [warehouse_scope, scenario_type]
       properties:
+        trace_id:
+          type: string
+          nullable: true
         snapshot_id:
           type: string
           nullable: true
@@ -934,6 +1458,65 @@ components:
           nullable: false
           items:
             type: string
+    WorkflowTraceCompleteRequest:
+      type: object
+      required: [trace_id, user_query]
+      properties:
+        trace_id:
+          type: string
+        dify_workflow_run_id:
+          type: string
+          nullable: true
+        tenant_id:
+          type: string
+          default: T001
+        user_query:
+          type: string
+        planning_output:
+          type: string
+          default: ""
+        planning_validation:
+          type: string
+          default: ""
+        inventory_output:
+          type: string
+          default: ""
+        forecast_output:
+          type: string
+          default: ""
+        procurement_output:
+          type: string
+          default: ""
+        replenishment_output:
+          type: string
+          default: ""
+        batch_output:
+          type: string
+          default: ""
+        simulation_output:
+          type: string
+          default: ""
+        aggregation_output:
+          type: string
+          default: ""
+        aggregation_validation:
+          type: string
+          default: ""
+    WorkflowTraceCompleteResponse:
+      type: object
+      required: [trace_id, status, trace_url, summary_markdown, event_count]
+      properties:
+        trace_id:
+          type: string
+        status:
+          type: string
+          enum: [RUNNING, COMPLETED, PARTIAL, FAILED, TRACE_INCOMPLETE]
+        trace_url:
+          type: string
+        summary_markdown:
+          type: string
+        event_count:
+          type: integer
     SubmitActionRequest:
       type: object
       properties:
@@ -1033,4 +1616,28 @@ components:
           nullable: true
         remaining_days:
           type: integer
+          nullable: true
+    CalcNearExpiryAmountRequest:
+      type: object
+      properties:
+        category_id:
+          type: string
+          nullable: true
+        warehouse_id:
+          type: string
+          nullable: true
+    CalcDeadStockAmountRequest:
+      type: object
+      properties:
+        category_id:
+          type: string
+          nullable: true
+        warehouse_id:
+          type: string
+          nullable: true
+    CalcAbcBreakdownRequest:
+      type: object
+      properties:
+        category_id:
+          type: string
           nullable: true

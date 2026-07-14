@@ -119,6 +119,38 @@ if sku.abc_class == "C" and overstock_value > 0:
     longtail_backlog_value += overstock_value
 ```
 
+### `near_expiry_amount`
+
+近效期金额。当前实现复用批次处置阈值 `batch.critical_days`（默认 3 天），按品类内所有批次汇总：
+
+```text
+if lot.remaining_days <= batch.critical_days:
+    near_expiry_amount += lot.qty * sku.unit_cost
+```
+
+L1 的 `total_near_expiry_amount` 是各品类 `near_expiry_amount` 之和，口径相同。
+
+### `dead_stock_amount`
+
+呆滞库存金额。当前实现按规则键 `dead_stock.max_daily_sales_qty`（默认 0）判断：
+
+```text
+if position.qty > 0 and daily_sales_qty <= dead_stock.max_daily_sales_qty:
+    dead_stock_amount += position.qty * sku.unit_cost
+```
+
+L1 的 `total_dead_stock_amount` 是各品类 `dead_stock_amount` 之和，口径相同。当前默认阈值为 0，即“完全无日均动销”才判定为呆滞。
+
+### `abc_breakdown`
+
+ABC 分类库存金额占比（0-1 之间），按品类内 SKU 的 `abc_class` 汇总库存金额后归一化：
+
+```text
+abc_breakdown[abc_class] = sum(qty * unit_cost for sku in abc_class) / total_inventory_value
+```
+
+无库存时各分级占比为 0。L1 的 `abc_class_a_share`/`abc_class_b_share`/`abc_class_c_share` 是基于全量 SKU 计算的同口径全局占比。
+
 ## SKU 指标
 
 ### `qty`

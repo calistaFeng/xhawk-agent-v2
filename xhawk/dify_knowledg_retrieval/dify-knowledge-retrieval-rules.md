@@ -5,10 +5,10 @@
 ## 使用边界
 
 - 当前库存、金额、DII、SKU、仓库、批次、动作 ID、风险等级和建议动作，必须以工具返回为准。
-- 本文档只用于解释 `diagnose_l1`、`diagnose_l2`、`diagnose_l3`、`diagnose_l4`、`diagnose_l5`、`run_simulation`、`submit_actions` 的字段和规则含义。
+- 本文档只用于解释 `inventory_analyze` 内部 L1-L3 诊断结果，以及 `diagnose_l4`、`diagnose_l5`、`run_simulation`、`submit_actions` 的字段和规则含义。Dify 库存通 Agent 节点应调用 `inventory_analyze`，不要直连 `diagnose_l1/l2/l3`。
 - 如果知识库内容与 `current_tool_result_text` 冲突，以 `current_tool_result_text` 为准。
 - 不要用本文档补造工具未返回的数据。例如工具没有返回批次号时，不得自行生成批次号。
-- `ontology-rules-blueprint.md` 中的规则节点是治理蓝图；当前 MVP 运行逻辑以 `app/diagnostics.py` 为准。
+- `ontology-rules-blueprint.md` 中的规则节点是治理蓝图；当前库存通运行逻辑以 `inventory_agent/services/` 下的 L1-L3 诊断服务和图谱规则中心为准。
 
 ## 枚举和基础对象
 
@@ -46,7 +46,7 @@
 
 ### 工具
 
-`diagnose_l1`
+`inventory_analyze.diagnosis_result` 中的 L1 诊断结果
 
 ### 输入范围
 
@@ -104,7 +104,7 @@ global_dii = total_inventory_value / global_daily_cost
 
 ### 工具
 
-`diagnose_l2`
+`inventory_analyze.diagnosis_result` 中的 L2 诊断结果
 
 ### 输入范围
 
@@ -167,7 +167,7 @@ core_sku_shortage_rate = core_shortage / core_total
 
 ### 工具
 
-`diagnose_l3`
+`inventory_analyze.diagnosis_result` 中的 L3 诊断结果
 
 ### 输入范围
 

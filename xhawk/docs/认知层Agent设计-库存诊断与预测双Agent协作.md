@@ -821,7 +821,7 @@ Answer
 | PostgresGraphRepository | `app/repository/postgres.py` |
 | DiagnosisService | `app/services/diagnostics.py` |
 | MethodProvider | `app/services/method_provider.py` |
-| RuleResolver | `app/rule_resolver.py` |
+| RuleResolver | `ontology/rules/` |
 
 ### 附录 B：SalesSignal 数据结构
 

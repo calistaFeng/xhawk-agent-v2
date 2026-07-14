@@ -1,26 +1,25 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
-import yaml
+import yaml  # type: ignore[import-untyped]
 
-STARSHIP_DSL = Path("dify/templates/_xHawk Starship Workflow MVP.yml")
+STARSHIP_DSL = Path("dify/templates/_xHawk Starship Inventory Agent Registry Enterprise.yml")
 LEGACY_DSL = Path("dify/templates/_xHawk Supply Chain Diagnosis MVP .yml")
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return cast(dict[str, Any], yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
-def test_starship_workflow_dsl_parses_and_keeps_legacy_template() -> None:
+def test_starship_workflow_dsl_parses_and_removes_legacy_template() -> None:
     starship = _load_yaml(STARSHIP_DSL)
-    legacy = _load_yaml(LEGACY_DSL)
 
-    assert starship["app"]["name"] == "xHawk Starship Workflow MVP"
-    assert legacy["app"]["name"].strip() == "xHawk Supply Chain Diagnosis MVP"
+    assert starship["app"]["name"] == "xHawk Starship + Inventory Agent Registry Enterprise"
     assert starship["app"]["mode"] == "advanced-chat"
     assert starship["kind"] == "app"
+    assert not LEGACY_DSL.exists()
 
 
 def test_starship_workflow_has_closed_graph_topology() -> None:
@@ -50,6 +49,72 @@ def test_starship_workflow_uses_double_llm_and_skill_validation() -> None:
     assert tool_names.count("validate_skill_output") == 2
     assert {"skill_name": "goal_decomposition", "output": "{{#starship_planning_llm.text#}}"} in params
     assert {"skill_name": "strategy_ranking", "output": "{{#starship_aggregator_llm.text#}}"} in params
+
+
+def test_starship_workflow_uses_inventory_agent_unified_entry() -> None:
+    nodes = _load_yaml(STARSHIP_DSL)["workflow"]["graph"]["nodes"]
+    inventory = next(node for node in nodes if node["id"] == "starship_inventory_agent")
+    content = STARSHIP_DSL.read_text(encoding="utf-8")
+
+    assert inventory["data"]["title"] == "Inventory Agent Node - inventory_analyze"
+    assert inventory["data"]["tool_name"] == "inventory_analyze"
+    assert inventory["data"]["tool_label"] == "inventory_analyze"
+    assert inventory["data"]["tool_parameters"]["user_query"] == {
+        "type": "variable",
+        "value": ["sys", "query"],
+    }
+    assert inventory["data"]["tool_parameters"]["task_type"] == {
+        "type": "mixed",
+        "value": "auto",
+    }
+    assert inventory["data"]["tool_parameters"]["filters"]["value"] == {
+        "category_id": "{{#starship_extract_params.category_id#}}",
+        "sku_ids": "{{#starship_extract_params.sku_ids#}}",
+        "warehouse_scope": "{{#starship_extract_params.warehouse_scope#}}",
+    }
+    assert "diagnose_l1" not in content
+    assert "diagnose_l2" not in content
+    assert "diagnose_l3" not in content
+
+
+def test_starship_workflow_propagates_trace_id_and_finalizes_in_parallel() -> None:
+    workflow = _load_yaml(STARSHIP_DSL)["workflow"]
+    nodes = workflow["graph"]["nodes"]
+    edges = workflow["graph"]["edges"]
+    context_builder = next(node for node in nodes if node["id"] == "starship_context_pack_builder")
+    finalizer = next(node for node in nodes if node["id"] == "starship_trace_finalizer")
+    answer = next(node for node in nodes if node["id"] == "starship_final_answer")
+
+    assert "uuid.uuid4().hex" in context_builder["data"]["code"]
+    assert context_builder["data"]["outputs"]["trace_id"]["type"] == "string"
+    assert finalizer["data"]["tool_name"] == "complete_workflow_trace"
+    assert finalizer["data"]["error_strategy"] == "default-value"
+    assert finalizer["data"]["retry_config"]["retry_enabled"] is True
+    assert finalizer["data"]["tool_parameters"]["trace_id"] == {
+        "type": "variable",
+        "value": ["starship_context_pack_builder", "trace_id"],
+    }
+    assert {
+        ("starship_validate_aggregation", "starship_final_answer"),
+        ("starship_validate_aggregation", "starship_trace_finalizer"),
+    }.issubset({(edge["source"], edge["target"]) for edge in edges})
+    assert "查看运行详情" in answer["data"]["answer"]
+    assert "starship_context_pack_builder.trace_id" in answer["data"]["answer"]
+
+    traced_tools = {
+        "starship_validate_task_plan",
+        "starship_inventory_agent",
+        "starship_replenishment_agent",
+        "starship_batch_agent",
+        "starship_sandbox_tool",
+        "starship_validate_aggregation",
+    }
+    for node in nodes:
+        if node["id"] in traced_tools:
+            assert node["data"]["tool_parameters"]["trace_id"]["value"] == [
+                "starship_context_pack_builder",
+                "trace_id",
+            ]
 
 
 def test_starship_planning_llm_prompt_matches_enterprise_planning_schema() -> None:

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>xHawk 运行追踪</title>
+  <link rel="stylesheet" href="/internal/traces/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/internal/traces">xHawk <span>运行追踪</span></a>
+    <div class="topbar-actions">
+      <input id="read-token" class="token-input" type="password" autocomplete="off" placeholder="读取 Token" aria-label="读取 Token">
+      <button id="apply-token" class="button secondary" type="button">应用</button>
+      <button id="refresh" class="icon-button" type="button" title="刷新" aria-label="刷新">↻</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="run-panel" aria-label="运行列表">
+      <div class="panel-toolbar">
+        <input id="query" class="search-input" type="search" placeholder="Trace ID 或问题">
+        <select id="status-filter" aria-label="运行状态">
+          <option value="">全部状态</option>
+          <option value="COMPLETED">完成</option>
+          <option value="PARTIAL">部分完成</option>
+          <option value="FAILED">失败</option>
+          <option value="TRACE_INCOMPLETE">轨迹不完整</option>
+          <option value="RUNNING">运行中</option>
+        </select>
+      </div>
+      <div id="run-count" class="panel-meta">0 次运行</div>
+      <div id="run-list" class="run-list"></div>
+    </section>
+
+    <section id="empty-state" class="empty-state">
+      <div class="empty-mark">TRACE</div>
+      <h1>选择一次运行</h1>
+      <p>查看意图、规划、Agent、图谱查询、工具与证据。</p>
+    </section>
+
+    <section id="detail" class="detail hidden">
+      <div class="detail-header">
+        <div>
+          <div id="detail-eyebrow" class="eyebrow"></div>
+          <h1 id="detail-title"></h1>
+          <div id="detail-subtitle" class="detail-subtitle"></div>
+        </div>
+        <div class="detail-actions">
+          <button id="copy-trace" class="button secondary" type="button">复制 Trace ID</button>
+          <button id="export-run" class="button primary" type="button">导出 JSON</button>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <aside class="timeline-panel">
+          <div class="section-label">阶段时间线</div>
+          <div id="timeline" class="timeline"></div>
+        </aside>
+
+        <article class="event-panel">
+          <div id="event-heading" class="event-heading"></div>
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="overview" type="button">概览</button>
+            <button class="tab" data-tab="input" type="button">输入</button>
+            <button class="tab" data-tab="output" type="button">输出</button>
+            <button class="tab" data-tab="evidence" type="button">证据</button>
+            <button class="tab" data-tab="raw" type="button">原始 JSON</button>
+          </div>
+          <div id="event-content" class="event-content"></div>
+        </article>
+
+        <aside class="summary-panel">
+          <div class="section-label">运行摘要</div>
+          <div id="summary"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/internal/traces/assets/app.js" defer></script>
+</body>
+</html>

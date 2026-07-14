@@ -9,6 +9,7 @@
 - 使用规划型 ReAct：Thought -> Observe -> Decide -> Route -> Plan。
 - 将任务拆解给库存通、远见者、采购通、补给通、知行者，并写明路由理由。
 - 读取 `starvoyager-skills.md`。
+- 读取 Agent Registry 派生的 `available_agents_text` 和 `agent_tool_policy_text`。
 - 先执行 `intent_recognition`，再执行 `goal_decomposition`。
 - 输出完整 `PlanningOutput` JSON。
 
@@ -36,7 +37,9 @@
 - Planning 阶段不得生成当前业务事实，只能规划应该调用哪些专业 Agent 和工具。
 - 知识库只解释规则、指标、字段和 SOP。
 - Agent 只能提交语义查询意图，不允许拼接自由 nGQL。
-- `required_tools` 只能使用白名单工具，不允许自由 SQL、自由 nGQL 或未治理查询。
+- `assigned_agent` 只能从 Agent Registry 中选择。
+- `required_tools` 只能使用该 Agent 的工具白名单，不允许自由 SQL、自由 nGQL 或未治理查询。
+- 库存通只能使用 `inventory_analyze`；`diagnose_l1/l2/l3` 是库存通后端内部技能，不得作为 Dify 星航者路由工具输出。
 - 动作类请求必须经过知行者和二次确认，不能直接执行。
 
 ## 规划型 ReAct 输出要求
@@ -89,10 +92,10 @@
         "task_id": "T1",
         "assigned_agent": "库存通",
         "objective": "子任务目标",
-        "required_tools": ["diagnose_l3"],
+        "required_tools": ["inventory_analyze"],
         "routing_reason": "为什么交给这个 Agent",
         "depends_on": [],
-        "expected_output": "InventoryDiagnosisInsight"
+        "expected_output": "InventoryAnalysisResult"
       }
     ],
     "execution_gate": "所有动作建议必须交给知行者二次确认"

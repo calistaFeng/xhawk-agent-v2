@@ -4,8 +4,10 @@
 
 ## 基本约定
 
-- 默认事实数据源是 `PostgresGraphRepository`，从 PostgreSQL 本体镜像读取 realistic ontology 数据；已可通过 `repository_type=nebula` 验证 NebulaGraph 主读路径。
-- PostgreSQL 在当前阶段仍承担 seed 和投影源；NebulaGraph 已具备 P0 投影 Tag 的结构化读取能力，并继续通过 `OntologyService` 组装 Context Pack。
+- 生产在线事实源固定为 `NebulaGraphRepository`，L1-L5、simulation、calc 和语义查询均从 NebulaGraph 读取事实；PostgreSQL 不参与在线诊断。
+- PostgreSQL 只承担 seed、staging 和 projection 来源；业务事实必须先投影到 NebulaGraph 后才能被 FastAPI 在线接口读取。
+- 在线规则源固定为 NebulaGraph `OntologyRule`；默认 `RULE_SOURCE=nebula`，图谱无规则会启动失败。
+- 语义查询通过 `ontology.semantic`、`ontology.query.GraphReasoningService` 和 `NebulaGraphQueryRepository.execute_audited()` 组装图谱推理上下文。
 - Dify 工具事实以 FastAPI 返回为准，知识库只解释字段、规则和指标。
 - 数组字段如果没有值，统一传 `[]`，不要传字符串或 `null`。
 - `SUBMITTED` 只表示已提交到模拟 Action Center 或获得提交回执，不代表 ERP/WMS/TMS 已执行完成。
@@ -16,21 +18,48 @@
 | Tool operationId | HTTP | 响应顶层字段 |
 |---|---|---|
 | `latest_snapshot` | `GET /api/v1/snapshot/latest` | `snapshot_id`, `status`, `source` |
-| `diagnose_l1` | `POST /api/v1/diagnosis/l1` | `diagnosis_id`, `snapshot_id`, `status`, `severity`, `tags`, `summary`, `total_inventory_value`, `corrected_max_value`, `global_dii`, `top_categories`, `risk_events`, `action_recommendations`, `next_steps` |
-| `diagnose_l2` | `POST /api/v1/diagnosis/l2` | `diagnosis_id`, `snapshot_id`, `category`, `drill_down_skus`, `risk_events`, `action_recommendations`, `next_steps` |
-| `diagnose_l3` | `POST /api/v1/diagnosis/l3` | `diagnosis_id`, `snapshot_id`, `risk_events`, `action_recommendations`, `investigations`, `next_steps` |
+| `inventory_analyze` | `POST /api/v1/agent/inventory/analyze` | `task_id`, `plan`, `report`, `diagnosis_result` |
 | `diagnose_l4` | `POST /api/v1/diagnosis/l4` | `diagnosis_id`, `snapshot_id`, `transfer_plans`, `risk_events`, `action_recommendations`, `next_steps` |
 | `diagnose_l5` | `POST /api/v1/diagnosis/l5` | `diagnosis_id`, `snapshot_id`, `corrections`, `action_recommendations`, `next_steps` |
 | `run_simulation` | `POST /api/v1/simulation/run` | `simulation_id`, `snapshot_id`, `scenario_type`, `recommendation`, `comparison_table`, `result_json`, `write_back_target`, `status` |
 | `submit_actions` | `POST /api/v1/actions/submit` | `submitted_count`, `action_receipts`, `next_step` |
 | `calc_*` | `POST /api/v1/calc/*` | `calculation`, `inputs`, `result`, `rule_keys`, `rule_values`, `evidence` |
+| `near_expiry_amount` | `POST /api/v1/calc/near_expiry_amount` | 同 `calc_*`，`result.near_expiry_amount` |
+| `dead_stock_amount` | `POST /api/v1/calc/dead_stock_amount` | 同 `calc_*`，`result.dead_stock_amount` |
+| `abc_breakdown` | `POST /api/v1/calc/abc_breakdown` | 同 `calc_*`，`result.abc_breakdown` |
 | `semantic_query` | `POST /api/v1/graph/semantic/query` | `snapshot_id`, `semantic_plan`, `result`, `context_pack`, `hard_constraints` |
 | `validate_skill_output` | `POST /api/v1/agent/validate-skill-output` | `valid`, `errors`, `warnings` |
 
 ## Dify 模板入口
 
-- 旧诊断 MVP 模板：`dify/templates/_xHawk Supply Chain Diagnosis MVP .yml`，用于 L1-L5 诊断、仿真、动作提交和 calc 演示 fallback。
-- 星航者 Workflow MVP 模板：`dify/templates/_xHawk Starship Workflow MVP.yml`，用于真正的星航者双 LLM 编排。该模板依赖 `validate_skill_output` 校验 `goal_decomposition` 和 `strategy_ranking` 两类 Skill 输出，不依赖 `/api/v1/starship/plan` 后端 planner。
+- 当前活动模板：`dify/templates/_xHawk Starship Inventory Agent Registry Enterprise.yml`，用于星航者双 LLM 与库存通 Agent Registry 编排。该模板依赖 `validate_skill_output` 校验 `goal_decomposition` 和 `strategy_ranking` 两类 Skill 输出，不依赖 `/api/v1/starship/plan` 后端 planner。
+- 旧诊断 Chatflow 模板已删除，不再提供 `diagnose_l1`、`diagnose_l2`、`diagnose_l3` 直连 fallback。库存域统一由库存通 Agent 节点承接，并通过 `inventory_analyze` 获取事实。
+
+## 库存通 Agent 统一入口
+
+`inventory_analyze` 面向星航者和 Dify Agent 节点：星航者只负责判断任务应交给库存通，库存通内部再根据自然语言任务生成通用分析计划。计划可以执行分布、对比、事实查询、趋势基线、根因分析或 L1-L3 诊断下钻。生产事实和规则仍固定来自 NebulaGraph；图谱不可用时接口直接失败，不降级到 PostgreSQL。
+
+请求示例：
+
+```json
+{
+  "task_id": "TASK-INV-ANALYSIS-001",
+  "user_query": "各品类在不同仓库的分布情况",
+  "task_type": "auto",
+  "analysis_goal": "",
+  "subjects": [],
+  "metrics": [],
+  "dimensions": [],
+  "time_window": {
+    "granularity": "snapshot"
+  },
+  "filters": {},
+  "need_diagnosis": null,
+  "constraints": {}
+}
+```
+
+`task_type=auto` 时规划规则为：分布类问题走 `distribution`，对比类问题走 `comparison`，事实数量类问题走 `fact_query`，时间段变化走 `trend`，异常/风险/根因/建议类问题走 `diagnosis` 或在分析后触发诊断下钻。响应中的 `report.rows` 是结构化分析表，`report.insights` 是可展示结论，`diagnosis_result` 是按需生成的 L1-L3 诊断结果。
 
 ## 关键嵌套结构
 
@@ -38,12 +67,12 @@
 
 ```json
 {
-  "risk_event_id": "RISK-L3-OVERSTOCK-MAT-FR-005-SNAP-20260702-POSTGRES-REALISTIC",
+  "risk_event_id": "RISK-L3-MAT-FR-005-SH001-SNAP-20260702-POSTGRES-REALISTIC",
   "severity": "P0",
-  "risk_type": "SKU_OVERSTOCK",
-  "target_type": "SKU",
-  "target_id": "MAT-FR-005",
-  "title": "水蜜桃 SKU overstock",
+  "risk_type": "PERISHABLE_SKU_WAREHOUSE_RISK",
+  "target_type": "SKU_WAREHOUSE",
+  "target_id": "MAT-FR-005@SH001",
+  "title": "水蜜桃 at SH001: PERISHABLE_SKU_WAREHOUSE_RISK",
   "evidence": [],
   "suggested_next_step": "DRILL_TO_L5",
   "write_back_required": true
@@ -68,7 +97,7 @@
 
 ### `CategorySummary`
 
-`top_categories[]` 和 `category` 使用同一结构：
+`top_categories[]` 使用该结构。L2 已升级为企业级根因诊断，不再返回旧的 `category` 顶层字段。
 
 ```json
 {
@@ -83,11 +112,200 @@
   "inventory_value": 228880.0,
   "core_sku_shortage_rate": 0.0,
   "longtail_backlog_value": 223532.0,
+  "near_expiry_amount": 14220.0,
+  "dead_stock_amount": 0.0,
+  "abc_breakdown": {"A": 0.2541, "C": 0.7459},
   "top_risk_skus": [],
   "evidence": [],
   "next_step": "DRILL_TO_L3"
 }
 ```
+
+### `L2DiagnosisResponse` 企业级根因字段
+
+L2 负责把“品类异常”解释成结构性根因，不默认展开所有 SKU 原始明细，只输出可治理的结构和下钻目标。
+
+```json
+{
+  "category_id": "CAT-FRUIT",
+  "category_name": "水果",
+  "status": "PerishabilityRisk",
+  "severity": "P0",
+  "summary": "水果 L2 root causes: PERISHABLE_DETERIORATION, LONGTAIL_CAPITAL_PRESSURE",
+  "structure_breakdown": {
+    "total_sku_count": 5,
+    "core_sku_count": 2,
+    "longtail_sku_count": 2,
+    "short_life_sku_count": 3,
+    "total_inventory_value": 228880.0,
+    "longtail_overstock_value": 223532.0,
+    "near_expiry_amount": 14220.0,
+    "open_po_qty": 120.0,
+    "abc_breakdown": {"A": 0.2541, "C": 0.7459}
+  },
+  "root_cause_analysis": [
+    {
+      "cause_type": "PERISHABLE_DETERIORATION",
+      "severity": "P0",
+      "confidence": 0.9,
+      "description": "短保 SKU 存在近效期风险，恶化速度高于普通超储。",
+      "evidence": [],
+      "recommended_next_step": "DRILL_TO_L5_BATCH"
+    }
+  ],
+  "drill_down_targets": [
+    {
+      "next_level": "L3",
+      "target_type": "SKU_WAREHOUSE",
+      "sku_id": "MAT-FR-005",
+      "warehouse_id": "SH001"
+    }
+  ],
+  "missing_evidence": []
+}
+```
+
+### `L3DiagnosisResponse` SKU×仓风险字段
+
+L3 负责输出 SKU×仓维度的风险实例，并同步映射为标准 `RiskEvent`。`sku_warehouse_risks[]` 是精细治理的主表，`risk_events[]` 是跨 Agent/动作中心识别的标准风险事件。
+
+```json
+{
+  "scan_scope": {
+    "category_id": "CAT-FRUIT",
+    "sku_ids": ["MAT-FR-005"],
+    "warehouse_scope": ["SH001"],
+    "risk_instance_count": 1
+  },
+  "sku_warehouse_risks": [
+    {
+      "risk_instance_id": "L3RISK-MAT-FR-005-SH001-SNAP-20260702-POSTGRES-REALISTIC",
+      "sku_id": "MAT-FR-005",
+      "sku_name": "水蜜桃",
+      "warehouse_id": "SH001",
+      "category_id": "CAT-FRUIT",
+      "severity": "P0",
+      "risk_type": "PERISHABLE_SKU_WAREHOUSE_RISK",
+      "root_cause": "短保库存与超储叠加，存在快速损耗风险。",
+      "atomic_metrics": {
+        "qty": 100.0,
+        "daily_sales_qty": 3.0,
+        "inventory_value": 1000.0,
+        "target_days": 10.0,
+        "turnover_days": 33.33,
+        "dii": 333.33,
+        "overstock_qty": 70.0,
+        "overstock_value": 700.0,
+        "overstock_rate": 2.33,
+        "shortage_qty": 0.0,
+        "digest_days": 33.33,
+        "in_transit_po_qty": 0.0,
+        "near_expiry_qty": 20.0,
+        "forecast_qty": 175.0,
+        "sales_signal_qty": 42.0
+      },
+      "root_cause_trace": [
+        {
+          "source_table": "OnhandInventory",
+          "signal_type": "INVENTORY_POSITION",
+          "evidence": [],
+          "conclusion": "库存持仓是 L3 风险判定的主证据。"
+        }
+      ],
+      "suggested_next_step": "DRILL_TO_L5"
+    }
+  ],
+  "missing_evidence": []
+}
+```
+
+### `L1DiagnosisResponse` 扩展字段
+
+L1 在保留旧字段的基础上追加结构化总览字段，用于回答“总体是否异常、异常类型、优先品类、证据链、趋势和下钻路径”。
+
+```json
+{
+  "key_metrics": [
+    {
+      "metric": "total_inventory_value",
+      "value": 430453.0,
+      "unit": "CNY",
+      "explanation": "当前诊断范围内库存金额合计。"
+    },
+    {
+      "metric": "total_near_expiry_amount",
+      "value": 15890.0,
+      "unit": "CNY",
+      "explanation": "各品类近效期金额之和，剩余天数不超过 batch.critical_days 的批次库存金额合计。"
+    },
+    {
+      "metric": "total_dead_stock_amount",
+      "value": 0.0,
+      "unit": "CNY",
+      "explanation": "各品类呆滞库存金额之和，日均动销不超过 dead_stock.max_daily_sales_qty 的库存位置金额合计。"
+    },
+    {
+      "metric": "abc_class_a_share",
+      "value": 0.2256,
+      "unit": "RATIO",
+      "explanation": "全量 SKU 按库存金额计算的 A 类占比。"
+    }
+  ],
+  "anomaly_classification": {
+    "primary_status": "StructuralImbalance",
+    "severity": "P0",
+    "anomaly_types": ["TOTAL_OVERSTOCK", "CORE_SHORTAGE", "LONGTAIL_BACKLOG"],
+    "reason_codes": ["CATEGORY_OVERSTOCK_AMOUNT_GT_ZERO", "CORE_SKU_BELOW_SAFETY_STOCK"]
+  },
+  "priority_categories": [
+    {
+      "rank": 1,
+      "category_id": "CAT-FRUIT",
+      "category_name": "水果",
+      "status": "PerishabilityRisk",
+      "severity": "P0",
+      "priority_score": 108.8,
+      "priority_reason": "status=PerishabilityRisk; severity=P0; overstock_amount=88070.8; dii=540.59",
+      "overstock_amount": 88070.8,
+      "dii": 540.59,
+      "next_step": "DRILL_TO_L2"
+    }
+  ],
+  "trend_summary": {
+    "trend_status": "UNKNOWN",
+    "direction": "UNKNOWN",
+    "basis": "L1 当前只读取当期库存持仓和品类摘要，尚未接入 ds_kpi_timeseries 历史序列。",
+    "missing_evidence": ["ds_kpi_timeseries.KPI_DII_TREND", "ds_kpi_timeseries.KPI_WEEKLY_INV_LIST"]
+  },
+  "evidence_chain": [
+    {
+      "claim": "当前库存总体状态为 StructuralImbalance，风险等级为 P0。",
+      "evidence_refs": ["risk_events[0]", "key_metrics"],
+      "metrics": [],
+      "conclusion": "全局状态来自超储、核心缺货和短保风险组合判定。"
+    }
+  ],
+  "drill_down_navigation": [
+    {
+      "next_level": "L2",
+      "target_type": "CATEGORY",
+      "target_ids": ["CAT-FRUIT"],
+      "reason": "水果为 L1 Top 异常品类，status=PerishabilityRisk，severity=P0。",
+      "request_payload": {
+        "snapshot_id": null,
+        "warehouse_scope": [],
+        "category_id": "CAT-FRUIT"
+      }
+    }
+  ]
+}
+```
+
+约束：
+
+- `trend_summary.trend_status=UNKNOWN` 表示当前 L1 没有历史时序证据，Dify 不得自行改写为上升、下降或稳定。
+- `priority_categories` 只到品类层，不默认展开 SKU；如果要看 SKU，必须沿 `drill_down_navigation` 调用 L2/L3。
+- `evidence_chain[].evidence_refs` 只能引用当前工具返回字段，不得引用知识库补充事实。
 
 ### `TransferPlan`
 
@@ -175,7 +393,7 @@ python -m starship_agent.skills.build_bundle
           "task_id": "T1",
           "assigned_agent": "库存通",
           "objective": "识别当前库存异常和风险 SKU。",
-          "required_tools": ["diagnose_l3"],
+          "required_tools": ["inventory_analyze"],
           "expected_output": "InventoryDiagnosisInsight"
         }
       ],
@@ -223,3 +441,18 @@ pytest
 ruff check .
 mypy .
 ```
+## 执行追踪契约
+
+开发/测试环境可以启用执行追踪。Dify 主链路请求通过可选 `trace_id` 串联，旧调用方不传该字段时保持原行为。
+
+| 操作 | 路径 | 说明 |
+| --- | --- | --- |
+| 创建运行 | `POST /api/v1/traces/runs` | 幂等创建 `TraceRun`。 |
+| 写入事件 | `POST /api/v1/traces/{trace_id}/events` | 单条或小批量写入结构化里程碑。 |
+| 完成运行 | `POST /api/v1/traces/{trace_id}/complete` | 归并状态和摘要。 |
+| Dify Finalizer | `POST /api/v1/traces/workflow/complete` | 批量归档规划、Agent、工具、聚合和最终回答里程碑。 |
+| 运行列表 | `GET /api/v1/traces` | 供内部追踪台过滤运行。 |
+| 运行详情 | `GET /api/v1/traces/{trace_id}` | 返回运行摘要和有序事件。 |
+| 导出 | `GET /api/v1/traces/{trace_id}/export` | 导出同样经过脱敏和截断的 JSON。 |
+
+Trace 写入失败不得改变现有诊断、simulation、action submit、calc、Agent 或语义查询响应。知识库仍然只解释，工具与图谱结果仍是事实源。

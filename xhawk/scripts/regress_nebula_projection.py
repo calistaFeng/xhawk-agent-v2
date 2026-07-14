@@ -1,9 +1,10 @@
 """NebulaGraph 投影回归入口。
 
 该脚本用于后续图谱投影回归检查：
-1. 刷新 PostgreSQL -> NebulaGraph 投影写入。
-2. 校验 NebulaGraph Tag/Edge 和关键图路径。
-3. 校验 FastAPI 在 repository_type=nebula 下能读取主读路径数据。
+1. 回填 object_link 关系边（CAT_HAS_SKU 等 7 种边的数据来源）。
+2. 刷新 PostgreSQL -> NebulaGraph 投影写入。
+3. 校验 NebulaGraph Tag/Edge 和关键图路径。
+4. 校验 FastAPI 在 repository_type=nebula 下能读取主读路径数据。
 """
 from __future__ import annotations
 
@@ -25,8 +26,11 @@ def main() -> int:
         _run_step("PostgreSQL seed 数据刷新", "seed_demo_ontology.py")
     if args.ddl:
         _run_step("NebulaGraph DDL 创建/刷新", "execute_nebula_ddl.py")
+        _run_step("NebulaGraph 规则 Schema 创建/刷新", "execute_nebula_ddl.py", "ontology\\schema\\ontology_rule_schema.ngql")
 
+    _run_step("object_link 关系边回填", "backfill_object_links.py")
     _run_step("PostgreSQL -> NebulaGraph 投影写入", "project_postgres_to_nebula.py", "--execute")
+    _run_step("规则中心 -> NebulaGraph 投影写入", "project_rules_to_nebula.py", "--execute")
     _run_step("NebulaGraph 图结构和路径 smoke", "smoke_nebula_projection.py")
     _run_step("repository_type=nebula API 主读路径 smoke", "smoke_nebula_api.py")
 

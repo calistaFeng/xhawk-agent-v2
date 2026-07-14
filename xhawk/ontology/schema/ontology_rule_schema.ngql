@@ -1,0 +1,55 @@
+-- xHawk OntologyRule 规则中心图谱设计
+-- 说明：
+-- 1. 该文件是本体规则图谱 schema 设计资产，暂不直接替换 db/init/nebula_ontology_schema.ngql。
+-- 2. 规则执行仍由 Python 侧 RuleResolver 全量加载后内存解析，避免诊断过程中频繁访问图谱。
+-- 3. value_json 使用 string 保存 JSON，兼容标量、数组和对象。
+
+USE xhawk_ontology;
+
+CREATE TAG IF NOT EXISTS RulePolicy(
+  policy_id string NOT NULL,
+  policy_name string,
+  tenant_id string,
+  description string,
+  version int,
+  effective_from datetime,
+  updated_by string
+);
+
+CREATE TAG IF NOT EXISTS OntologyRule(
+  rule_key string NOT NULL,
+  value_json string,
+  value_type string,
+  scope string,
+  target_id string,
+  unit string,
+  rule_type string,
+  business_owner string,
+  configurable bool,
+  calibration_required bool,
+  description string,
+  version int,
+  effective_from datetime,
+  updated_by string,
+  source string,
+  tenant_id string
+);
+
+-- 规则覆盖边：
+-- - GLOBAL 默认规则建议由 RulePolicy -> OntologyRule 表达。
+-- - CATEGORY 覆盖由 ProductCategory -> OntologyRule 表达。
+-- - SKU 覆盖由 SKU -> OntologyRule 表达。
+-- 执行侧仍读取 OntologyRule.scope/target_id 做快速解析，边用于治理、审计和可视化。
+CREATE EDGE IF NOT EXISTS OVERRIDES_RULE(
+  scope string,
+  target_id string,
+  priority int,
+  effective_from datetime,
+  reason string,
+  updated_by string,
+  tenant_id string
+);
+
+CREATE TAG INDEX IF NOT EXISTS idx_ontology_rule_key ON OntologyRule(rule_key(128));
+CREATE TAG INDEX IF NOT EXISTS idx_ontology_rule_scope ON OntologyRule(scope(32));
+CREATE TAG INDEX IF NOT EXISTS idx_rule_policy_id ON RulePolicy(policy_id(128));

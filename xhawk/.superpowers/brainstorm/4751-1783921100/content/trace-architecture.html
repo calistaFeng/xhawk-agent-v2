@@ -1,0 +1,72 @@
+<h2>xHawk 可观测执行链路</h2>
+<p class="subtitle">目标：追踪台保留完整证据，最终回答只展示过程摘要和追踪入口</p>
+
+<div class="section">
+  <div class="label">一次请求的主链路</div>
+  <div style="display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:10px;margin-top:10px;">
+    <div style="border:1px solid #cbd5e1;padding:14px;background:#fff;"><strong>1 意图识别</strong><br><small>类别、实体、置信度、参数</small></div>
+    <div style="border:1px solid #cbd5e1;padding:14px;background:#fff;"><strong>2 任务规划</strong><br><small>子任务、Agent、工具白名单、门控</small></div>
+    <div style="border:1px solid #cbd5e1;padding:14px;background:#fff;"><strong>3 Agent 执行</strong><br><small>库存通等专业 Agent 的输入输出</small></div>
+    <div style="border:1px solid #cbd5e1;padding:14px;background:#fff;"><strong>4 图谱查询</strong><br><small>语义计划、审计后 nGQL、结果摘要</small></div>
+    <div style="border:1px solid #cbd5e1;padding:14px;background:#fff;"><strong>5 工具调用</strong><br><small>工具名、请求、响应、耗时、重试</small></div>
+    <div style="border:1px solid #cbd5e1;padding:14px;background:#fff;"><strong>6 聚合回答</strong><br><small>证据引用、冲突、缺口、最终结论</small></div>
+  </div>
+</div>
+
+<div class="mockup">
+  <div class="mockup-header">推荐架构：统一 Trace Event，而不是抓取各处日志</div>
+  <div class="mockup-body">
+    <div style="display:grid;grid-template-columns:1.2fr 56px 1.2fr 56px 1.3fr;gap:8px;align-items:stretch;">
+      <div style="border:2px solid #334155;padding:16px;background:#f8fafc;">
+        <div class="label">编排层</div>
+        <h3 style="margin:6px 0;">Dify Workflow</h3>
+        <p>Classifier、Planning LLM、Agent Node、Validator、Aggregator</p>
+        <p><strong>产生事件：</strong>阶段开始/结束、结构化输出、路由选择、校验结果</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;font-size:26px;">→</div>
+      <div style="border:2px solid #0f766e;padding:16px;background:#f0fdfa;">
+        <div class="label">业务与数据层</div>
+        <h3 style="margin:6px 0;">xHawk FastAPI</h3>
+        <p>inventory_analyze、semantic_query、Method Provider、NebulaGraph Adapter</p>
+        <p><strong>产生事件：</strong>语义计划、nGQL、图结果、计算/规则证据、异常</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;font-size:26px;">→</div>
+      <div style="border:2px solid #b45309;padding:16px;background:#fffbeb;">
+        <div class="label">可观测层</div>
+        <h3 style="margin:6px 0;">Trace Collector + Store</h3>
+        <p>用同一个 <code>trace_id</code> 串起 Dify 与 FastAPI，保存标准 <code>TraceEvent</code></p>
+        <p><strong>职责：</strong>脱敏、分级留存、时序排序、权限控制、查询 API</p>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;">
+      <div style="border:1px solid #94a3b8;padding:16px;background:#fff;">
+        <div class="label">开发 / 校验入口</div>
+        <h3 style="margin:6px 0;">运行追踪台</h3>
+        <p>运行列表 → 阶段时间线 → 单阶段输入/输出/证据 → 原始 JSON</p>
+        <p>完整展示 nGQL、查询结果、工具请求响应、耗时和错误。</p>
+      </div>
+      <div style="border:1px solid #94a3b8;padding:16px;background:#fff;">
+        <div class="label">业务用户入口</div>
+        <h3 style="margin:6px 0;">最终回答摘要卡片</h3>
+        <p>只展示：识别到的目标、调用了哪些 Agent/工具、关键证据、缺失证据。</p>
+        <p>通过“查看运行详情”进入追踪台，不直接暴露大量原始结果。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:18px;">
+  <div class="label">关键设计约束</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;">
+    <div style="padding:12px;border-left:4px solid #0f766e;background:#f8fafc;"><strong>事实优先</strong><br><small>工具与图谱结果不可被知识库覆盖</small></div>
+    <div style="padding:12px;border-left:4px solid #b45309;background:#f8fafc;"><strong>默认脱敏</strong><br><small>Prompt、密钥、个人数据按策略隐藏</small></div>
+    <div style="padding:12px;border-left:4px solid #334155;background:#f8fafc;"><strong>结构化事件</strong><br><small>不依赖解析散落日志恢复链路</small></div>
+    <div style="padding:12px;border-left:4px solid #7c3aed;background:#f8fafc;"><strong>不展示思维链</strong><br><small>展示决策依据、证据和校验，不保存隐式推理</small></div>
+  </div>
+</div>
+
+<div class="option" data-choice="architecture-approved" onclick="toggleSelect(this)" style="margin-top:18px;">
+  <div class="letter">✓</div>
+  <div class="content"><h3>这套系统边界符合预期</h3><p>点击确认；若要调整，请在 Codex 对话中说明。</p></div>
+</div>

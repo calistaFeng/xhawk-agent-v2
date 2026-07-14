@@ -23,7 +23,7 @@ PostgreSQL 镜像层适合保存可测试的业务对象样例、沙箱分支对
   -> PostgreSQL aquilair_object / object_link 镜像
   -> 投影服务
   -> NebulaGraph Tag / Edge
-  -> OntologyService / GraphRelationService
+  -> OntologyDataService / GraphReasoningService / InventoryGraphRelationService
   -> Agent 工具调用
 ```
 

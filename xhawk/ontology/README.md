@@ -16,8 +16,37 @@ ontology/
 │   └── postgres_object_model.md
 ├── projection/
 │   └── graph_projection_design.md
-└── schema/
-    └── tag_edge_endpoint_standard.md
+├── query/
+│   ├── audit.py
+│   ├── builder.py
+│   ├── models.py
+│   └── reasoning.py
+├── rules/
+│   ├── center.py
+│   ├── models.py
+│   ├── sources.py
+│   └── README.md
+├── schema/
+│   ├── ontology_rule_schema.ngql
+│   └── tag_edge_endpoint_standard.md
+├── semantic/
+│   ├── business_terms.json
+│   ├── models.py
+│   └── service.py
+└── services/
+    └── data_service.py
+```
+
+## 当前主链路
+
+```text
+NL
+→ ontology.semantic 白名单语义计划
+→ ontology.query 模板化 nGQL
+→ NqlAuditGuard 只读审计
+→ NebulaGraphQueryRepository.execute_audited()
+→ GraphReasoningService 结构化关系路径
+→ semantic_query_service 汇总事实与上下文
 ```
 
 ## 设计原则
@@ -27,6 +56,23 @@ ontology/
 3. NebulaGraph Tag/Edge 必须有稳定命名、明确端点和可追溯的物理表投影来源。
 4. 物理表字段不直接等于图谱属性，必须经过投影规则筛选、聚合或标准化。
 5. 先稳定设计表，再生成或修订可执行 DDL。
+6. 规则中心代码集中在 `ontology/rules/`，默认仍可读取 JSON 规则；图谱化规则通过 `GraphRuleSource` 接入。
+7. 自然语言查询必须先经过 `ontology/semantic/` 收敛为白名单语义计划，再由 `ontology/query/` 模板化生成并审计 nGQL。
+
+## 企业级 NL 到图谱推理链路
+
+当前语义查询链路按三层拆分：
+
+1. `ontology/semantic/`：维护 `business_terms.json` 业务术语词典，把自然语言同义词映射为本体实体、指标和意图。
+2. `ontology/query/GraphQueryBuilder`：只消费 `SemanticQueryPlan`，按白名单 Tag/Edge 模板生成 nGQL。
+3. `ontology/query/NqlAuditGuard` 和 `GraphReasoningService`：审计只读 nGQL，并把执行结果组装为结构化关系路径。
+
+安全边界：
+
+- Agent 不传入 SQL/nGQL。
+- LLM 可以辅助模糊匹配，但最终输出必须落入术语词典和语义计划白名单。
+- `NebulaGraphQueryRepository.execute_audited()` 是动态图查询唯一执行入口。
+- 图谱负责关系遍历和推理上下文，库存金额、DII、超储率等计算仍在 Python 服务层完成。
 
 ## 当前结论
 

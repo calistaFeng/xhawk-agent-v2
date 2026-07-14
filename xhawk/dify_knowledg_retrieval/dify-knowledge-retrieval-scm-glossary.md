@@ -368,6 +368,8 @@ Excel 批次语义摘录：
 | `INV-DM-001` | 缺货分析 | 在手库存、采购与在途、销售与在途 | 判断是否存在“部分 SKU 超储、另一些 SKU 缺货”的结构性失衡。 |
 | `INV-SL-002` | 近效期库存金额 | 在手库存、批次效期、成本与财务 | 识别短保高风险，临期/过期/报废金额需通过批次数据确认。 |
 
+当前实现状态：`INV-SL-002`（近效期库存金额）对应 `near_expiry_amount`/`total_near_expiry_amount`，`INV-ST-001`（ABC 库存分类）对应 `abc_breakdown`/`abc_class_a_share`/`abc_class_b_share`/`abc_class_c_share`，均已在 L1/L2 响应和 `/api/v1/calc/*` 端点中实现；呆滞库存金额（`dead_stock_amount`/`total_dead_stock_amount`）未在原 KPI 列表中单列，但作为同批次补齐的近似口径已实现，具体公式见指标文档。
+
 ## ActionType 摘录
 
 以下动作来自 `04. ActionType动作类型`，用于解释动作类型语义。当前工具返回的 `action_type`、`action_id`、状态和回执仍以 FastAPI 结果为准。

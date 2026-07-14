@@ -47,9 +47,26 @@ class AquilairObject(Base):
 AquilaObject = AquilairObject
 
 
+class ObjectLink(Base):
+    """对象关系表，描述本体对象之间的关联边（如品类-SKU、批次-仓库）。"""
+    __tablename__ = "object_link"
+
+    link_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    link_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    from_object_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, index=True)
+    to_object_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, index=True)
+    properties: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+    def __repr__(self) -> str:
+        return f"<ObjectLink {self.link_type}:{self.from_object_id}->{self.to_object_id}>"
+
+
 class RiskEvent(Base):
     """风险事件表，用于沉淀诊断服务识别出的业务风险。"""
-
     __tablename__ = "risk_event"
 
     event_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

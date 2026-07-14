@@ -9,12 +9,15 @@ from ....schemas import SemanticQueryResponse
 from ....services import SemanticQueryRequest as SemanticServiceQueryRequest
 
 if TYPE_CHECKING:
-    from ....services import GraphRelationService, OntologyService, SemanticQueryService
+    from inventory_agent.services import InventoryGraphRelationService
+    from ontology.services import OntologyDataService
+
+    from ....services import SemanticQueryService
 
 
 def create_router(
-    graph_service: GraphRelationService,
-    ontology_service: OntologyService,
+    graph_service: InventoryGraphRelationService,
+    ontology_service: OntologyDataService,
     semantic_query_service: SemanticQueryService | None = None,
 ) -> APIRouter:
     """创建图谱查询 API 路由。图谱/数据查询接口
@@ -129,58 +132,6 @@ def create_router(
         return {
             "snapshot_id": ontology_service.latest_snapshot_id(),
             **balance,
-        }
-
-    @router.get("/nebula/category/{category_id}/skus")
-    def get_nebula_category_skus(category_id: str) -> dict[str, Any]:
-        """从 OntologyService Context Pack 查询品类到 SKU 的一跳关系。"""
-        context_pack = ontology_service.build_nebula_context_pack(
-            category_id=category_id,
-            scenario_type="category_sku_lookup",
-        )
-        graph = context_pack["graph_context"]["category_sku_graph"] or {}
-        return {
-            "snapshot_id": context_pack["snapshot_id"],
-            "enabled": context_pack["enabled"],
-            "category": graph.get("category"),
-            "skus": graph.get("skus", []),
-            "sku_count": graph.get("sku_count", 0),
-            "context_pack": context_pack,
-        }
-
-    @router.get("/nebula/sku/{sku_id}/signals")
-    def get_nebula_sku_supply_signals(sku_id: str) -> dict[str, Any]:
-        """从 OntologyService Context Pack 查询 SKU 关联的预测、采购和调拨在途信号。"""
-        context_pack = ontology_service.build_nebula_context_pack(
-            sku_id=sku_id,
-            scenario_type="sku_supply_signal_lookup",
-        )
-        signals = context_pack["graph_context"]["sku_supply_signals"] or {}
-        return {
-            "snapshot_id": context_pack["snapshot_id"],
-            "enabled": context_pack["enabled"],
-            "sku": signals.get("sku"),
-            "demand_forecasts": signals.get("demand_forecasts", []),
-            "purchase_orders": signals.get("purchase_orders", []),
-            "transfer_in_transits": signals.get("transfer_in_transits", []),
-            "context_pack": context_pack,
-        }
-
-    @router.get("/nebula/risk/{risk_event_id}/actions")
-    def get_nebula_risk_actions(risk_event_id: str) -> dict[str, Any]:
-        """从 OntologyService Context Pack 查询风险事件触发的动作建议。"""
-        context_pack = ontology_service.build_nebula_context_pack(
-            risk_event_id=risk_event_id,
-            scenario_type="risk_action_lookup",
-        )
-        path = context_pack["graph_context"]["risk_action_path"] or {}
-        return {
-            "snapshot_id": context_pack["snapshot_id"],
-            "enabled": context_pack["enabled"],
-            "risk_event": path.get("risk_event"),
-            "action_recommendations": path.get("action_recommendations", []),
-            "action_count": path.get("action_count", 0),
-            "context_pack": context_pack,
         }
 
     @router.get("/ontology/warehouses")

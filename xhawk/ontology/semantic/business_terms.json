@@ -1,0 +1,98 @@
+{
+  "version": "2026-07-09",
+  "description": "库存通自然语言到本体白名单实体的业务术语词典。",
+  "entities": [
+    {
+      "entity_type": "ProductCategory",
+      "business_id": "CAT-FRUIT",
+      "canonical_name": "水果品类",
+      "aliases": ["水果", "果品", "水果品类", "鲜果"]
+    },
+    {
+      "entity_type": "ProductCategory",
+      "business_id": "CAT-MEAT",
+      "canonical_name": "肉禽品类",
+      "aliases": ["肉禽", "肉类", "鲜肉", "肉禽品类"]
+    },
+    {
+      "entity_type": "Warehouse",
+      "business_id": "SH001",
+      "canonical_name": "上海中央仓",
+      "aliases": ["上海仓", "上海中央仓", "SH001仓", "华东仓"]
+    },
+    {
+      "entity_type": "Warehouse",
+      "business_id": "WH001",
+      "canonical_name": "一号仓",
+      "aliases": ["WH001仓", "一号仓"]
+    },
+    {
+      "entity_type": "SKU",
+      "business_id": "MAT-FR-005",
+      "canonical_name": "水果重点SKU",
+      "aliases": ["MAT-FR-005", "水蜜桃", "红富士", "水果SKU"]
+    },
+    {
+      "entity_type": "SKU",
+      "business_id": "MAT-ME-001",
+      "canonical_name": "肉禽重点SKU",
+      "aliases": ["MAT-ME-001", "肉禽SKU"]
+    }
+  ],
+  "metrics": [
+    {
+      "metric_id": "onhand_qty",
+      "canonical_name": "在手库存数量",
+      "aliases": ["库存数量", "在手库存", "库存", "件数"],
+      "unit": "qty"
+    },
+    {
+      "metric_id": "inventory_amount",
+      "canonical_name": "库存金额",
+      "aliases": ["库存金额", "库存价值", "货值"],
+      "unit": "CNY"
+    },
+    {
+      "metric_id": "capital_occupied",
+      "canonical_name": "资金占用",
+      "aliases": ["资金占用", "占用资金", "压资金"],
+      "unit": "CNY"
+    },
+    {
+      "metric_id": "dii",
+      "canonical_name": "可消化天数",
+      "aliases": ["DII", "可消化天数", "库存天数", "周转天数"],
+      "unit": "day"
+    },
+    {
+      "metric_id": "overstock_rate",
+      "canonical_name": "超储率",
+      "aliases": ["超储率", "超储", "库存有点高", "库存偏高", "积压"],
+      "unit": "ratio"
+    },
+    {
+      "metric_id": "remaining_days",
+      "canonical_name": "剩余保质期天数",
+      "aliases": ["临期", "剩余保质期", "短保", "保质期"],
+      "unit": "day"
+    }
+  ],
+  "intents": [
+    {
+      "intent": "category_inventory_drilldown",
+      "aliases": ["品类下钻", "品类库存", "哪些品类异常", "库存有点高", "结构性失衡"]
+    },
+    {
+      "intent": "sku_supply_context",
+      "aliases": ["SKU供应", "SKU根因", "采购预测", "批次库存", "供应信号"]
+    },
+    {
+      "intent": "warehouse_inventory_context",
+      "aliases": ["仓库库存", "仓库存货", "库存金额", "资金占用", "仓库健康"]
+    },
+    {
+      "intent": "risk_action_context",
+      "aliases": ["风险动作", "处理建议", "动作建议", "风险事件", "下一步动作"]
+    }
+  ]
+}

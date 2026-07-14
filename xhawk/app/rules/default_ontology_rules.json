@@ -1,11 +1,19 @@
 {
-  "version": 1,
+  "version": 2,
   "rules": [
     {
       "key": "grade.category.dii_p0",
       "scope": "GLOBAL",
       "value": 500,
       "value_type": "number",
+      "unit": "index",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Category DII P0 threshold when short shelf-life SKUs are present."
     },
     {
@@ -13,6 +21,14 @@
       "scope": "GLOBAL",
       "value": 300,
       "value_type": "number",
+      "unit": "index",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Category DII P1 threshold."
     },
     {
@@ -20,6 +36,14 @@
       "scope": "GLOBAL",
       "value": 130,
       "value_type": "number",
+      "unit": "index",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Category DII P2 threshold."
     },
     {
@@ -27,6 +51,14 @@
       "scope": "GLOBAL",
       "value": 10,
       "value_type": "integer",
+      "unit": "days",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Short shelf-life boundary in days."
     },
     {
@@ -34,6 +66,14 @@
       "scope": "GLOBAL",
       "value": 90,
       "value_type": "integer",
+      "unit": "days",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Maximum shelf-life days that still require L5 batch check for transfer plans."
     },
     {
@@ -41,6 +81,14 @@
       "scope": "GLOBAL",
       "value": 3,
       "value_type": "integer",
+      "unit": "days",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Remaining days threshold that triggers critical batch disposition."
     },
     {
@@ -48,6 +96,14 @@
       "scope": "GLOBAL",
       "value": 0.5,
       "value_type": "number",
+      "unit": "probability",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Minimum acceptable sell-through probability."
     },
     {
@@ -55,6 +111,14 @@
       "scope": "GLOBAL",
       "value": 12,
       "value_type": "number",
+      "unit": "days",
+      "rule_type": "CONSTANT",
+      "business_owner": "inventory_planning",
+      "configurable": false,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Base turnover divisor used by the sell-through probability estimate."
     },
     {
@@ -62,6 +126,14 @@
       "scope": "GLOBAL",
       "value": 8.0,
       "value_type": "number",
+      "unit": "multiplier",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Turnover multiplier that marks severe SKU overstock."
     },
     {
@@ -69,6 +141,14 @@
       "scope": "GLOBAL",
       "value": 999.0,
       "value_type": "number",
+      "unit": "days",
+      "rule_type": "CONSTANT",
+      "business_owner": "inventory_planning",
+      "configurable": false,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Fallback turnover days when daily sales is zero."
     },
     {
@@ -76,6 +156,14 @@
       "scope": "GLOBAL",
       "value": 100,
       "value_type": "number",
+      "unit": "scale",
+      "rule_type": "CONSTANT",
+      "business_owner": "inventory_planning",
+      "configurable": false,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Scale factor for DII calculation."
     },
     {
@@ -83,6 +171,14 @@
       "scope": "GLOBAL",
       "value": "C",
       "value_type": "string",
+      "unit": "abc_class",
+      "rule_type": "POLICY",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "ABC class treated as long-tail."
     },
     {
@@ -90,6 +186,14 @@
       "scope": "GLOBAL",
       "value": 0.04,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "CALIBRATION_PARAMETER",
+      "business_owner": "supply_chain_finance",
+      "configurable": true,
+      "calibration_required": true,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Transport cost rate used by transfer economics."
     },
     {
@@ -97,6 +201,14 @@
       "scope": "GLOBAL",
       "value": 0.22,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "CALIBRATION_PARAMETER",
+      "business_owner": "supply_chain_finance",
+      "configurable": true,
+      "calibration_required": true,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Avoided shortage loss rate used by transfer economics."
     },
     {
@@ -104,6 +216,14 @@
       "scope": "GLOBAL",
       "value": 8.0,
       "value_type": "number",
+      "unit": "hours",
+      "rule_type": "THRESHOLD",
+      "business_owner": "logistics_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Transfer hours for nearby warehouse routes."
     },
     {
@@ -111,6 +231,14 @@
       "scope": "GLOBAL",
       "value": 12.0,
       "value_type": "number",
+      "unit": "hours",
+      "rule_type": "THRESHOLD",
+      "business_owner": "logistics_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Transfer hours for distant warehouse routes."
     },
     {
@@ -118,6 +246,14 @@
       "scope": "GLOBAL",
       "value": ["SH001", "NJ001"],
       "value_type": "array",
+      "unit": "warehouse_id_list",
+      "rule_type": "POLICY",
+      "business_owner": "logistics_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Warehouses treated as nearby for demo transfer planning."
     },
     {
@@ -125,6 +261,14 @@
       "scope": "GLOBAL",
       "value": 2,
       "value_type": "integer",
+      "unit": "days",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Remaining days threshold for clearance disposition."
     },
     {
@@ -132,6 +276,14 @@
       "scope": "GLOBAL",
       "value": 0.5,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "COEFFICIENT",
+      "business_owner": "commercial_operations",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Clearance discount rate."
     },
     {
@@ -139,6 +291,14 @@
       "scope": "GLOBAL",
       "value": 0.3,
       "value_type": "number",
+      "unit": "probability",
+      "rule_type": "THRESHOLD",
+      "business_owner": "commercial_operations",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Probability threshold for moderate promotion."
     },
     {
@@ -146,6 +306,14 @@
       "scope": "GLOBAL",
       "value": 0.7,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "COEFFICIENT",
+      "business_owner": "commercial_operations",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Moderate promotion discount rate."
     },
     {
@@ -153,6 +321,14 @@
       "scope": "GLOBAL",
       "value": 0.9,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "COEFFICIENT",
+      "business_owner": "commercial_operations",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Light promotion discount rate."
     },
     {
@@ -160,6 +336,14 @@
       "scope": "GLOBAL",
       "value": 2,
       "value_type": "integer",
+      "unit": "rank",
+      "rule_type": "THRESHOLD",
+      "business_owner": "warehouse_operations",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "FEFO rank threshold for transfer whitelist batches."
     },
     {
@@ -167,6 +351,14 @@
       "scope": "GLOBAL",
       "value": 0.35,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "CALIBRATION_PARAMETER",
+      "business_owner": "supply_chain_finance",
+      "configurable": true,
+      "calibration_required": true,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Expected cash release rate for L1 drill-down action."
     },
     {
@@ -174,6 +366,14 @@
       "scope": "GLOBAL",
       "value": 0.45,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "CALIBRATION_PARAMETER",
+      "business_owner": "supply_chain_finance",
+      "configurable": true,
+      "calibration_required": true,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Expected risk reduction rate for L3 overstock actions."
     },
     {
@@ -181,6 +381,14 @@
       "scope": "GLOBAL",
       "value": 0.4,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "CALIBRATION_PARAMETER",
+      "business_owner": "supply_chain_finance",
+      "configurable": true,
+      "calibration_required": true,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Expected remaining loss ratio after L5 promotion."
     },
     {
@@ -188,6 +396,14 @@
       "scope": "GLOBAL",
       "value": 0.6,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "COEFFICIENT",
+      "business_owner": "supply_chain_finance",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Recovered value rate for L5 promotion."
     },
     {
@@ -195,6 +411,14 @@
       "scope": "GLOBAL",
       "value": 7,
       "value_type": "number",
+      "unit": "days",
+      "rule_type": "THRESHOLD",
+      "business_owner": "simulation_team",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Default simulation horizon in days."
     },
     {
@@ -202,6 +426,14 @@
       "scope": "GLOBAL",
       "value": 0.7,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "COEFFICIENT",
+      "business_owner": "simulation_team",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Default simulation promotion discount."
     },
     {
@@ -209,6 +441,14 @@
       "scope": "GLOBAL",
       "value": 14,
       "value_type": "number",
+      "unit": "days",
+      "rule_type": "CONSTANT",
+      "business_owner": "simulation_team",
+      "configurable": false,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Loss normalization denominator in simulation."
     },
     {
@@ -216,6 +456,14 @@
       "scope": "GLOBAL",
       "value": 1.2,
       "value_type": "number",
+      "unit": "multiplier",
+      "rule_type": "CONSTANT",
+      "business_owner": "simulation_team",
+      "configurable": false,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Promotion recovery max-rate coefficient."
     },
     {
@@ -223,6 +471,14 @@
       "scope": "GLOBAL",
       "value": 0.8,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "CONSTANT",
+      "business_owner": "simulation_team",
+      "configurable": false,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Promotion recovery cap."
     },
     {
@@ -230,6 +486,14 @@
       "scope": "GLOBAL",
       "value": 0.1,
       "value_type": "number",
+      "unit": "ratio",
+      "rule_type": "CONSTANT",
+      "business_owner": "simulation_team",
+      "configurable": false,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Promotion recovery floor."
     },
     {
@@ -237,7 +501,30 @@
       "scope": "GLOBAL",
       "value": 3200,
       "value_type": "number",
+      "unit": "CNY",
+      "rule_type": "CALIBRATION_PARAMETER",
+      "business_owner": "supply_chain_finance",
+      "configurable": true,
+      "calibration_required": true,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
       "description": "Average benefit per transfer plan in simulation."
+    },
+    {
+      "key": "dead_stock.max_daily_sales_qty",
+      "scope": "GLOBAL",
+      "value": 0,
+      "value_type": "number",
+      "unit": "qty_per_day",
+      "rule_type": "THRESHOLD",
+      "business_owner": "inventory_planning",
+      "configurable": true,
+      "calibration_required": false,
+      "effective_from": "2026-07-01",
+      "updated_by": "xhawk_rule_center",
+      "source": "json",
+      "description": "Daily sales quantity threshold at or below which an inventory position is treated as dead stock."
     }
   ]
 }

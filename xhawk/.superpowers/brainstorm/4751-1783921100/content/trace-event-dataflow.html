@@ -1,0 +1,93 @@
+<h2>设计一：TraceEvent 采集与关联</h2>
+<p class="subtitle">一个 trace_id 串起 Dify 编排、FastAPI 业务步骤与 NebulaGraph 查询</p>
+
+<div class="mockup">
+  <div class="mockup-header">运行完成后的可回放数据流</div>
+  <div class="mockup-body">
+    <div style="display:grid;grid-template-columns:1fr 50px 1.25fr 50px 1.15fr;gap:8px;align-items:start;">
+      <div>
+        <div style="border:2px solid #334155;padding:14px;background:#f8fafc;">
+          <div class="label">Dify Start</div>
+          <h3 style="margin:6px 0;">创建 trace_id</h3>
+          <p>写入会话变量，并在后续 OpenAPI 请求中通过 <code>X-Trace-ID</code> 透传。</p>
+        </div>
+        <div style="border-left:3px solid #64748b;margin-left:18px;padding:10px 0 10px 18px;">
+          <div>INTENT_RECOGNIZED</div>
+          <div>PLAN_CREATED</div>
+          <div>PLAN_VALIDATED</div>
+          <div>AGENT_ROUTED</div>
+          <div>AGGREGATION_COMPLETED</div>
+          <div>ANSWER_GENERATED</div>
+        </div>
+        <div style="border:1px solid #94a3b8;padding:12px;background:#fff;">
+          <strong>Dify 记录节点</strong>
+          <p style="margin-bottom:0;">在关键节点之后调用 Trace API，提交结构化输出；记录失败配置为不阻断业务流程。</p>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;font-size:28px;padding-top:70px;">→</div>
+
+      <div>
+        <div style="border:2px solid #0f766e;padding:14px;background:#f0fdfa;">
+          <div class="label">FastAPI Trace Context</div>
+          <h3 style="margin:6px 0;">接收并继续同一条 Trace</h3>
+          <p>Middleware 读取 <code>X-Trace-ID</code>；Service/Repository 只发业务事件，不直接依赖存储实现。</p>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+          <div style="border:1px solid #0f766e;padding:11px;background:#fff;"><strong>库存通</strong><br><small>AGENT_STARTED<br>TOOL_CALLED<br>EVIDENCE_PRODUCED</small></div>
+          <div style="border:1px solid #0f766e;padding:11px;background:#fff;"><strong>语义层</strong><br><small>SEMANTIC_PLAN<br>ENTITY_MATCHED<br>METRIC_MATCHED</small></div>
+          <div style="border:1px solid #0f766e;padding:11px;background:#fff;"><strong>查询层</strong><br><small>NQL_AUDITED<br>GRAPH_QUERY<br>GRAPH_RESULT</small></div>
+          <div style="border:1px solid #0f766e;padding:11px;background:#fff;"><strong>规则/计算</strong><br><small>RULE_RESOLVED<br>METHOD_CALLED<br>RESULT_VALIDATED</small></div>
+        </div>
+        <div style="margin-top:10px;padding:12px;border-left:4px solid #b45309;background:#fffbeb;">
+          <strong>记录的是可验证产物</strong><br>
+          <small>保存决策结果、依据和证据引用；不保存模型隐藏思维链。</small>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;font-size:28px;padding-top:70px;">→</div>
+
+      <div>
+        <div style="border:2px solid #b45309;padding:14px;background:#fffbeb;">
+          <div class="label">Trace Collector</div>
+          <h3 style="margin:6px 0;">标准化、脱敏、落库</h3>
+          <p>按 <code>occurred_at + sequence</code> 排序；运行完成后生成摘要与状态。</p>
+        </div>
+        <div style="border:1px solid #b45309;padding:12px;background:#fff;margin-top:10px;">
+          <strong>trace_runs</strong><br>
+          <small>trace_id、用户问题、状态、总耗时、Dify run_id、摘要、时间</small>
+        </div>
+        <div style="border:1px solid #b45309;padding:12px;background:#fff;margin-top:8px;">
+          <strong>trace_events</strong><br>
+          <small>event_id、parent_event_id、source、stage、type、status、input/output、evidence、error、duration</small>
+        </div>
+        <div style="border:1px solid #b45309;padding:12px;background:#fff;margin-top:8px;">
+          <strong>存储边界</strong><br>
+          <small>独立 telemetry schema；不改变 NebulaGraph 在线事实主链路，也不把 Trace 当业务事实。</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:18px;">
+  <div class="label">单条事件示例</div>
+  <pre style="padding:14px;background:#0f172a;color:#e2e8f0;overflow:auto;border-radius:4px;">{
+  "trace_id": "tr_01...",
+  "parent_event_id": "evt_plan_01",
+  "source": "fastapi",
+  "stage": "graph_query",
+  "event_type": "NQL_EXECUTED",
+  "status": "success",
+  "name": "category_inventory_context",
+  "input": { "semantic_intent": "category_inventory_drilldown" },
+  "output": { "statement": "MATCH ...", "row_count": 12 },
+  "evidence_refs": ["SKU:MAT-FR-005", "Warehouse:SH001"],
+  "duration_ms": 84
+}</pre>
+</div>
+
+<div class="option" data-choice="event-design-approved" onclick="toggleSelect(this)">
+  <div class="letter">✓</div>
+  <div class="content"><h3>事件采集与关联设计符合预期</h3><p>确认后进入追踪台界面布局。</p></div>
+</div>

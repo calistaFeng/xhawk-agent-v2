@@ -209,16 +209,29 @@ services:
     ports:
       - "8080:8080"
     environment:
+      - REPOSITORY_TYPE=nebula
+      - RULE_SOURCE=nebula
+      - TENANT_ID=T001
+      - DEFAULT_SNAPSHOT_ID=SNAP-20260702-POSTGRES-REALISTIC
       - DATABASE_URL=postgresql+asyncpg://xhwak:xhwak_secret@postgres:5432/xhwak_db
       - REDIS_URL=redis://redis:6379/0
+      - NEBULA_GRAPH_SPACE=xhawk_ontology
+      - NEBULA_CONSOLE_CONTAINER=xhawk-nebula-console
+      - NEBULA_GRAPH_ADDR=nebula-graphd
+      - NEBULA_GRAPH_PORT=9669
+      - NEBULA_USER=root
+      - NEBULA_PASSWORD=nebula
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      nebula-console:
+        condition: service_started
     volumes:
       - ../../app:/app/app
       - ../../tests:/app/tests
+      - /var/run/docker.sock:/var/run/docker.sock
     command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
     networks:
       - xhawk-network

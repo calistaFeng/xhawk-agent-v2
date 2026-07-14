@@ -534,8 +534,7 @@ workflow:
           \  \"knowledge_is_explanatory_only\": True,\n            \"submitted_is_not_executed\": True,\n            \"requires_human_approval_for_actions\"\
           : True,\n            \"no_free_ngql\": True,\n        },\n        \"available_skills\": [\n            \"intent_recognition\"\
           ,\n            \"goal_decomposition\",\n            \"conflict_resolution\",\n            \"strategy_ranking\",\n\
-          \        ],\n        \"available_tools\": [\n            \"diagnose_l1\",\n            \"diagnose_l2\",\n      \
-          \      \"diagnose_l3\",\n            \"diagnose_l4\",\n            \"diagnose_l5\",\n            \"run_simulation\"\
+          \        ],\n        \"available_tools\": [\n            \"inventory_analyze\",\n            \"diagnose_l4\",\n            \"diagnose_l5\",\n            \"run_simulation\"\
           ,\n            \"submit_actions\",\n        ],\n    }\n    return {\"context_pack_text\": json.dumps(context_pack,\
           \ ensure_ascii=False)}"
         code_language: python3
@@ -819,13 +818,13 @@ workflow:
 
                     "objective": "识别目标 SKU 的库存风险、风险等级和动作候选。",
 
-                    "required_tools": ["diagnose_l3"],
+                    "required_tools": ["inventory_analyze"],
 
                     "routing_reason": "用户问题包含库存高，需要库存通先给出风险事实。",
 
                     "depends_on": [],
 
-                    "expected_output": "InventoryDiagnosisInsight"
+                    "expected_output": "InventoryAnalysisResult"
 
                   },
 
@@ -1042,20 +1041,31 @@ workflow:
       type: custom
       width: 241
     - data:
-        desc: 库存通：调用 L3 SKU 诊断工具，第一版作为库存 Agent 主读路径
+        desc: 库存通 Agent 节点语义：库存域任务统一交给 inventory_analyze；L1/L2/L3 由库存通后端内部规划和下钻。
         is_team_authorization: true
         params:
-          category_id: '{{#starship_extract_params.category_id#}}'
-          scan_mode: ''
-          sku_ids: '{{#starship_extract_params.sku_ids#}}'
-          snapshot_id: '{{#conversation.last_snapshot_id#}}'
-          warehouse_scope: '{{#starship_extract_params.warehouse_scope#}}'
+          analysis_goal: 星航者分派的库存域分析任务，由库存通自主判断分布、对比、事实查询、趋势、根因或 L1-L3 诊断下钻。
+          constraints:
+            no_free_ngql: true
+            no_free_sql: true
+            snapshot_id: '{{#conversation.last_snapshot_id#}}'
+            tool_result_is_source_of_truth: true
+          dimensions: []
+          filters:
+            category_id: '{{#starship_extract_params.category_id#}}'
+            sku_ids: '{{#starship_extract_params.sku_ids#}}'
+            warehouse_scope: '{{#starship_extract_params.warehouse_scope#}}'
+          metrics: []
+          need_diagnosis: null
+          task_id: TASK-INV-STARSHIP
+          task_type: auto
+          user_query: '{{#sys.query#}}'
         provider_name: xhawk tools
         provider_type: api
         selected: false
-        title: Inventory Agent - diagnose_l3
-        tool_label: diagnose_l3
-        tool_name: diagnose_l3
+        title: Inventory Agent Node - inventory_analyze
+        tool_label: inventory_analyze
+        tool_name: inventory_analyze
         type: tool
         plugin_id: null
         plugin_unique_identifier: null
@@ -1075,14 +1085,14 @@ workflow:
             pt_BR: ''
             zh_Hans: ''
           label:
-            en_US: snapshot_id
-            ja_JP: snapshot_id
-            pt_BR: snapshot_id
-            zh_Hans: snapshot_id
-          llm_description: ''
+            en_US: task_id
+            ja_JP: task_id
+            pt_BR: task_id
+            zh_Hans: task_id
+          llm_description: Inventory analysis task id.
           max: null
           min: null
-          name: snapshot_id
+          name: task_id
           options: []
           placeholder:
             en_US: ''
@@ -1098,32 +1108,32 @@ workflow:
           default: null
           form: llm
           human_description:
-            en_US: Warehouse scope. Use an empty array for all warehouses.
-            ja_JP: Warehouse scope. Use an empty array for all warehouses.
-            pt_BR: Warehouse scope. Use an empty array for all warehouses.
-            zh_Hans: Warehouse scope. Use an empty array for all warehouses.
+            en_US: Original user query.
+            ja_JP: Original user query.
+            pt_BR: Original user query.
+            zh_Hans: 用户原始问题。
           label:
-            en_US: warehouse_scope
-            ja_JP: warehouse_scope
-            pt_BR: warehouse_scope
-            zh_Hans: warehouse_scope
-          llm_description: Warehouse scope. Use an empty array for all warehouses.
+            en_US: user_query
+            ja_JP: user_query
+            pt_BR: user_query
+            zh_Hans: user_query
+          llm_description: Original user query for Inventory Agent analysis.
           max: null
           min: null
-          name: warehouse_scope
+          name: user_query
           options: []
           placeholder:
-            en_US: Warehouse scope. Use an empty array for all warehouses.
-            ja_JP: Warehouse scope. Use an empty array for all warehouses.
-            pt_BR: Warehouse scope. Use an empty array for all warehouses.
-            zh_Hans: Warehouse scope. Use an empty array for all warehouses.
+            en_US: Original user query.
+            ja_JP: Original user query.
+            pt_BR: Original user query.
+            zh_Hans: 用户原始问题。
           precision: null
           required: true
           scope: null
           template: null
-          type: array
+          type: string
         - auto_generate: null
-          default: null
+          default: auto
           form: llm
           human_description:
             en_US: ''
@@ -1131,14 +1141,14 @@ workflow:
             pt_BR: ''
             zh_Hans: ''
           label:
-            en_US: category_id
-            ja_JP: category_id
-            pt_BR: category_id
-            zh_Hans: category_id
-          llm_description: ''
+            en_US: task_type
+            ja_JP: task_type
+            pt_BR: task_type
+            zh_Hans: task_type
+          llm_description: Inventory analysis task type. Use auto by default.
           max: null
           min: null
-          name: category_id
+          name: task_type
           options: []
           placeholder:
             en_US: ''
@@ -1151,86 +1161,99 @@ workflow:
           template: null
           type: string
         - auto_generate: null
-          default: null
+          default: ''
           form: llm
           human_description:
-            en_US: SKU scope. Use an empty array if no SKU filter is needed.
-            ja_JP: SKU scope. Use an empty array if no SKU filter is needed.
-            pt_BR: SKU scope. Use an empty array if no SKU filter is needed.
-            zh_Hans: SKU scope. Use an empty array if no SKU filter is needed.
+            en_US: Analysis goal assigned by Starship.
+            ja_JP: Analysis goal assigned by Starship.
+            pt_BR: Analysis goal assigned by Starship.
+            zh_Hans: 星航者分派的库存分析目标。
           label:
-            en_US: sku_ids
-            ja_JP: sku_ids
-            pt_BR: sku_ids
-            zh_Hans: sku_ids
-          llm_description: SKU scope. Use an empty array if no SKU filter is needed.
+            en_US: analysis_goal
+            ja_JP: analysis_goal
+            pt_BR: analysis_goal
+            zh_Hans: analysis_goal
+          llm_description: Business goal for Inventory Agent.
           max: null
           min: null
-          name: sku_ids
+          name: analysis_goal
           options: []
           placeholder:
-            en_US: SKU scope. Use an empty array if no SKU filter is needed.
-            ja_JP: SKU scope. Use an empty array if no SKU filter is needed.
-            pt_BR: SKU scope. Use an empty array if no SKU filter is needed.
-            zh_Hans: SKU scope. Use an empty array if no SKU filter is needed.
-          precision: null
-          required: false
-          scope: null
-          template: null
-          type: array
-        - auto_generate: null
-          default: focused
-          form: llm
-          human_description:
-            en_US: ''
-            ja_JP: ''
-            pt_BR: ''
-            zh_Hans: ''
-          label:
-            en_US: scan_mode
-            ja_JP: scan_mode
-            pt_BR: scan_mode
-            zh_Hans: scan_mode
-          llm_description: ''
-          max: null
-          min: null
-          name: scan_mode
-          options: []
-          placeholder:
-            en_US: ''
-            ja_JP: ''
-            pt_BR: ''
-            zh_Hans: ''
+            en_US: Analysis goal assigned by Starship.
+            ja_JP: Analysis goal assigned by Starship.
+            pt_BR: Analysis goal assigned by Starship.
+            zh_Hans: 星航者分派的库存分析目标。
           precision: null
           required: false
           scope: null
           template: null
           type: string
-        tool_description: Run L3 SKU risk diagnosis.
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: ''
+            ja_JP: ''
+            pt_BR: ''
+            zh_Hans: ''
+          label:
+            en_US: filters
+            ja_JP: filters
+            pt_BR: filters
+            zh_Hans: filters
+          llm_description: Inventory analysis filters such as category_id, sku_ids and warehouse_scope.
+          max: null
+          min: null
+          name: filters
+          options: []
+          placeholder:
+            en_US: ''
+            ja_JP: ''
+            pt_BR: ''
+            zh_Hans: ''
+          precision: null
+          required: false
+          scope: null
+          template: null
+          type: object
+        tool_description: Run flexible Inventory Agent analysis. The backend plans distribution, comparison, fact query, trend, root-cause, or L1-L3 diagnostic drilldown.
         tool_parameters:
-          category_id:
-            type: variable
-            value:
-            - starship_extract_params
-            - category_id
-          scan_mode:
+          analysis_goal:
             type: mixed
-            value: focused
-          sku_ids:
+            value: 星航者分派的库存域分析任务，由库存通自主判断分布、对比、事实查询、趋势、根因或 L1-L3 诊断下钻。
+          constraints:
+            type: constant
+            value:
+              no_free_ngql: true
+              no_free_sql: true
+              snapshot_id: '{{#conversation.last_snapshot_id#}}'
+              tool_result_is_source_of_truth: true
+          dimensions:
+            type: constant
+            value: []
+          filters:
+            type: constant
+            value:
+              category_id: '{{#starship_extract_params.category_id#}}'
+              sku_ids: '{{#starship_extract_params.sku_ids#}}'
+              warehouse_scope: '{{#starship_extract_params.warehouse_scope#}}'
+          metrics:
+            type: constant
+            value: []
+          need_diagnosis:
+            type: constant
+            value: null
+          task_id:
+            type: mixed
+            value: TASK-INV-STARSHIP
+          task_type:
+            type: mixed
+            value: auto
+          user_query:
             type: variable
             value:
-            - starship_extract_params
-            - sku_ids
-          snapshot_id:
-            type: variable
-            value:
-            - conversation
-            - last_snapshot_id
-          warehouse_scope:
-            type: variable
-            value:
-            - starship_extract_params
-            - warehouse_scope
+            - sys
+            - query
       height: 142
       id: starship_inventory_agent
       position:

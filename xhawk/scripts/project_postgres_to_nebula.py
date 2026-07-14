@@ -2,6 +2,11 @@
 把 PostgreSQL 镜像的 P0 对象投影到 NebulaGraph 图数据库,
 把ddl投影写入 NebulaGraph。
 --execute 投影数据到 NebulaGraph。
+
+关系边说明：CAT_HAS_SKU/INV_BELONGS_TO_SKU/INV_LOCATED_AT_WH/BATCH_BELONGS_TO_SKU/
+BATCH_LOCATED_AT_WH/INV_CONSISTS_OF_BATCH/PO_BELONGS_TO_SKU 这 7 种边从 PostgreSQL
+的 object_link 表读取（而非重复从 aquilair_object 外键推导），因此运行本脚本前必须
+先执行 scripts/backfill_object_links.py 回填 object_link，否则这 7 种边不会产出。
 """
 
 from __future__ import annotations
@@ -12,6 +17,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,6 +32,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.core.config import settings
 from app.orm.ontology import ActionRecommendation, AquilairObject, RiskEvent
 from app.repository import standardize_ontology_tag
+from app.repository.postgres import PostgresGraphRepository
+from scripts.backfill_object_links import LINK_TYPES as OBJECT_LINK_EDGE_TYPES
 
 GRAPH_SPACE = "xhawk_ontology"
 DEFAULT_BRANCH_ID = "MAIN"
@@ -58,6 +66,35 @@ class ProjectionResult:
 
     vertices: list[Vertex]
     edges: list[Edge]
+
+
+# object_link 表中 7 种重叠关系类型对应的边属性构造函数。
+# from_vertex/to_vertex 的角色与 scripts/backfill_object_links.py 的 _derive_links 保持一致；
+# 属性字段和取值来源与重构前的内联推导逐字段对齐，未新增/删减字段。
+_OBJECT_LINK_EDGE_PROPS: dict[str, Callable[[Vertex, Vertex, dict[str, Any]], dict[str, Any]]] = {
+    "CAT_HAS_SKU": lambda frm, to, ctx: _edge_context(ctx, category_level=0),
+    "INV_BELONGS_TO_SKU": lambda frm, to, ctx: _edge_context(
+        ctx, inventory_type=frm.props.get("inventory_type"), snapshot_time=frm.props.get("snapshot_time")
+    ),
+    "INV_LOCATED_AT_WH": lambda frm, to, ctx: _edge_context(
+        ctx, snapshot_time=frm.props.get("snapshot_time"), inventory_type=frm.props.get("inventory_type")
+    ),
+    "BATCH_BELONGS_TO_SKU": lambda frm, to, ctx: _edge_context(
+        ctx, lot_qty=frm.props.get("lot_qty"), expiry_date=frm.props.get("expiry_date")
+    ),
+    "BATCH_LOCATED_AT_WH": lambda frm, to, ctx: _edge_context(
+        ctx, remaining_days=frm.props.get("remaining_days"), lot_qty=frm.props.get("lot_qty")
+    ),
+    "INV_CONSISTS_OF_BATCH": lambda frm, to, ctx: _edge_context(
+        ctx, qty_share=to.props.get("lot_qty"), snapshot_time=to.props.get("snapshot_time")
+    ),
+    "PO_BELONGS_TO_SKU": lambda frm, to, ctx: _edge_context(
+        ctx,
+        po_qty=frm.props.get("po_qty"),
+        open_qty=frm.props.get("open_qty"),
+        expected_arrival_date=frm.props.get("expected_arrival_date"),
+    ),
+}
 
 
 def main() -> int:
@@ -120,6 +157,8 @@ def build_projection(database_url: str, tenant_id: str, snapshot_id: str, branch
     vertices.append(org_vertex)
     region_vids: dict[str, str] = {}
     warehouse_vids: dict[str, str] = {}
+    # 供 object_link 关系边解析使用：按 (原始 object_type, pk_biz) 业务键索引顶点。
+    vertex_by_key: dict[tuple[str, str], Vertex] = {}
 
     for row in warehouses:
         payload = row.payload
@@ -142,6 +181,7 @@ def build_projection(database_url: str, tenant_id: str, snapshot_id: str, branch
         warehouse_id = str(warehouse_vertex.props["warehouse_id"])
         warehouse_vids[warehouse_id] = warehouse_vertex.vid
         vertices.append(warehouse_vertex)
+        vertex_by_key[(row.object_type, row.pk_biz)] = warehouse_vertex
         edges.append(
             Edge(
                 "REGION_HAS_WAREHOUSE",
@@ -156,6 +196,7 @@ def build_projection(database_url: str, tenant_id: str, snapshot_id: str, branch
         vertex = _category_vertex(row, context)
         category_vids[str(vertex.props["category_id"])] = vertex.vid
         vertices.append(vertex)
+        vertex_by_key[(row.object_type, row.pk_biz)] = vertex
 
     sku_vids: dict[str, str] = {}
     for row in skus:
@@ -163,16 +204,7 @@ def build_projection(database_url: str, tenant_id: str, snapshot_id: str, branch
         sku_id = str(vertex.props["sku_id"])
         sku_vids[sku_id] = vertex.vid
         vertices.append(vertex)
-        category_id = str(vertex.props.get("category_id") or "")
-        if category_id in category_vids:
-            edges.append(
-                Edge(
-                    "CAT_HAS_SKU",
-                    category_vids[category_id],
-                    vertex.vid,
-                    _edge_context(context, category_level=0),
-                )
-            )
+        vertex_by_key[(row.object_type, row.pk_biz)] = vertex
 
     policy_vid_by_scope: dict[tuple[str, str], str] = {}
     for row in policies:
@@ -189,24 +221,7 @@ def build_projection(database_url: str, tenant_id: str, snapshot_id: str, branch
             continue
         vertices.append(vertex)
         onhand_vid_by_sku_wh[(sku_id, warehouse_id)] = vertex.vid
-        if sku_id in sku_vids:
-            edges.append(
-                Edge(
-                    "INV_BELONGS_TO_SKU",
-                    vertex.vid,
-                    sku_vids[sku_id],
-                    _edge_context(context, inventory_type=vertex.props.get("inventory_type"), snapshot_time=vertex.props.get("snapshot_time")),
-                )
-            )
-        if warehouse_id in warehouse_vids:
-            edges.append(
-                Edge(
-                    "INV_LOCATED_AT_WH",
-                    vertex.vid,
-                    warehouse_vids[warehouse_id],
-                    _edge_context(context, snapshot_time=vertex.props.get("snapshot_time"), inventory_type=vertex.props.get("inventory_type")),
-                )
-            )
+        vertex_by_key[(row.object_type, row.pk_biz)] = vertex
         policy_vid = policy_vid_by_scope.get((sku_id, warehouse_id)) or policy_vid_by_scope.get((sku_id, ""))
         if policy_vid:
             edges.append(
@@ -221,36 +236,7 @@ def build_projection(database_url: str, tenant_id: str, snapshot_id: str, branch
     for row in batch_lots:
         vertex = _batch_lot_vertex(row, unit_cost_by_sku, context)
         vertices.append(vertex)
-        sku_id = str(vertex.props.get("sku_id") or "")
-        warehouse_id = str(vertex.props.get("warehouse_id") or "")
-        onhand_vid = onhand_vid_by_sku_wh.get((sku_id, warehouse_id))
-        if sku_id in sku_vids:
-            edges.append(
-                Edge(
-                    "BATCH_BELONGS_TO_SKU",
-                    vertex.vid,
-                    sku_vids[sku_id],
-                    _edge_context(context, lot_qty=vertex.props.get("lot_qty"), expiry_date=vertex.props.get("expiry_date")),
-                )
-            )
-        if warehouse_id in warehouse_vids:
-            edges.append(
-                Edge(
-                    "BATCH_LOCATED_AT_WH",
-                    vertex.vid,
-                    warehouse_vids[warehouse_id],
-                    _edge_context(context, remaining_days=vertex.props.get("remaining_days"), lot_qty=vertex.props.get("lot_qty")),
-                )
-            )
-        if onhand_vid:
-            edges.append(
-                Edge(
-                    "INV_CONSISTS_OF_BATCH",
-                    onhand_vid,
-                    vertex.vid,
-                    _edge_context(context, qty_share=vertex.props.get("lot_qty"), snapshot_time=vertex.props.get("snapshot_time")),
-                )
-            )
+        vertex_by_key[(row.object_type, row.pk_biz)] = vertex
 
     for row in sku_costs:
         vertices.append(_sku_cost_vertex(row, context))
@@ -367,22 +353,9 @@ def build_projection(database_url: str, tenant_id: str, snapshot_id: str, branch
     for row in purchase_orders:
         vertex = _purchase_order_vertex(row, context)
         vertices.append(vertex)
+        vertex_by_key[(row.object_type, row.pk_biz)] = vertex
         sku_id = str(vertex.props.get("sku_id") or "")
         warehouse_id = str(vertex.props.get("warehouse_id") or "")
-        if sku_id in sku_vids:
-            edges.append(
-                Edge(
-                    "PO_BELONGS_TO_SKU",
-                    vertex.vid,
-                    sku_vids[sku_id],
-                    _edge_context(
-                        context,
-                        po_qty=vertex.props.get("po_qty"),
-                        open_qty=vertex.props.get("open_qty"),
-                        expected_arrival_date=vertex.props.get("expected_arrival_date"),
-                    ),
-                )
-            )
         if warehouse_id in warehouse_vids:
             edges.append(
                 Edge(
@@ -410,6 +383,21 @@ def build_projection(database_url: str, tenant_id: str, snapshot_id: str, branch
                     ),
                 )
             )
+
+    # CAT_HAS_SKU/INV_BELONGS_TO_SKU/INV_LOCATED_AT_WH/BATCH_BELONGS_TO_SKU/BATCH_LOCATED_AT_WH/
+    # INV_CONSISTS_OF_BATCH/PO_BELONGS_TO_SKU 这 7 种边从 object_link 表读取，
+    # 不再重复从外键推导（消除与 backfill_object_links.py 的重复逻辑）。
+    object_link_repo = PostgresGraphRepository(database_url, tenant_id)
+    try:
+        for link in object_link_repo.object_links(link_types=OBJECT_LINK_EDGE_TYPES):
+            from_vertex = vertex_by_key.get((link.from_object_type, link.from_pk_biz))
+            to_vertex = vertex_by_key.get((link.to_object_type, link.to_pk_biz))
+            if from_vertex is None or to_vertex is None:
+                continue
+            builder = _OBJECT_LINK_EDGE_PROPS[link.link_type]
+            edges.append(Edge(link.link_type, from_vertex.vid, to_vertex.vid, builder(from_vertex, to_vertex, context)))
+    finally:
+        object_link_repo._engine.dispose()
 
     for row in transfer_objects:
         _append_transfer(vertices, edges, _transfer_vertex(row, context), sku_vids, warehouse_vids, context)
@@ -640,6 +628,7 @@ def _onhand_vertex(
         "available_qty": available_qty,
         "frozen_qty": _float(payload.get("frozen_qty")),
         "near_expiry_qty": _float(payload.get("near_expiry_qty")),
+        "daily_sales_qty": _float(payload.get("daily_sales_qty") or payload.get("daily_avg_qty")),
         "in_transit_in_qty": _float(payload.get("in_transit_in_qty") or payload.get("in_transit_po_qty")),
         "in_transit_out_qty": _float(payload.get("in_transit_out_qty")),
         "dii_days": _float(payload.get("dii_days")),

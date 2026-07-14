@@ -5,9 +5,13 @@ import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from time import perf_counter
 from typing import Any
 
 from app.core.config import Settings, settings
+from app.core.tracing import trace_recorder
+from app.schemas.tracing import TraceEventSource, TraceEventStatus, TraceStage
+from ontology.query import GraphQuery, NqlAuditGuard
 
 from . import (
     BatchLot,
@@ -33,11 +37,9 @@ from . import (
 @dataclass(frozen=True)
 class GraphNodeRef:
     """NebulaGraph 顶点引用。
-
     第一版 read-only adapter 只返回 VID 和从 VID 解析出的标准 Tag / 业务 ID，
     避免把 nGQL 表格解析细节泄漏给 API 和 Agent。
     """
-
     vid: str
     tag: str
     object_id: str
@@ -46,7 +48,6 @@ class GraphNodeRef:
 @dataclass(frozen=True)
 class CategorySkuGraph:
     """品类到 SKU 的图谱查询结果。"""
-
     category: GraphNodeRef
     skus: list[GraphNodeRef]
 
@@ -54,7 +55,6 @@ class CategorySkuGraph:
 @dataclass(frozen=True)
 class SkuSupplySignals:
     """SKU 关联的供应链信号。"""
-
     sku: GraphNodeRef
     demand_forecasts: list[GraphNodeRef]
     purchase_orders: list[GraphNodeRef]
@@ -64,7 +64,6 @@ class SkuSupplySignals:
 @dataclass(frozen=True)
 class RiskActionPath:
     """风险事件到动作建议的图谱路径。"""
-
     risk_event: GraphNodeRef
     action_recommendations: list[GraphNodeRef]
 
@@ -73,14 +72,12 @@ Runner = Callable[[str], str]
 
 
 class NebulaGraphQueryRepository:
-    """NebulaGraph 只读查询适配器。
-
+    """NebulaGraph 只读查询适配器。（会说 nGQL 的底层查询器）
     该类只封装固定 nGQL 模板，不接受外部传入任意 nGQL，
     避免 Agent/API 层直接拼图查询。
     当前实现复用本地 Docker 中的 nebula-console；
     后续可替换为官方 client，方法签名保持不变。
     """
-
     VID_PATTERN = re.compile(r'"([^"]+:[A-Za-z][A-Za-z0-9]*:[^"]+)"')
     DATETIME_PATTERN = re.compile(r'^(?:datetime|date)\("([^"]+)"\)$')
 
@@ -156,15 +153,105 @@ class NebulaGraphQueryRepository:
         output = self._execute(f"LOOKUP ON {tag} YIELD {', '.join(projections)};")
         return self._filter_context_rows(self._parse_table(output))
 
+    def execute_audited(self, query: GraphQuery, audit_guard: NqlAuditGuard | None = None) -> dict[str, Any]:
+        """执行后端模板生成且通过审计的动态只读 nGQL。
+
+        这是企业级 NL -> 本体语义 -> nGQL 链路唯一允许的动态执行入口。调用方只能传入
+        GraphQueryBuilder 生成的 `GraphQuery`，这里会再次审计，防止绕过 Builder。
+        """
+        guard = audit_guard or NqlAuditGuard()
+        started_at = perf_counter()
+        try:
+            statement = guard.assert_allowed(query.statement)
+        except ValueError as exc:
+            trace_recorder.record(
+                source=TraceEventSource.NEBULA,
+                stage=TraceStage.GRAPH_QUERY,
+                event_type="NQL_REJECTED",
+                name=query.name,
+                status=TraceEventStatus.ERROR,
+                input={"intent": query.intent, "statement": query.statement},
+                error={"type": type(exc).__name__, "message": str(exc)},
+                duration_ms=int((perf_counter() - started_at) * 1000),
+            )
+            raise
+        trace_recorder.record(
+            source=TraceEventSource.NEBULA,
+            stage=TraceStage.GRAPH_QUERY,
+            event_type="NQL_AUDITED",
+            name=query.name,
+            input={"intent": query.intent, "statement": statement},
+            output={"allowed": True, "read_only": True},
+        )
+        try:
+            output = self._execute(statement, record_event=False)
+            rows = self._filter_context_rows(self._parse_table(output))
+            result: dict[str, Any] = {
+                "query_name": query.name,
+                "intent": query.intent,
+                "statement": statement,
+                "rows": rows,
+                "row_count": len(rows),
+                "vids": self._extract_vids(output),
+            }
+            trace_recorder.record(
+                source=TraceEventSource.NEBULA,
+                stage=TraceStage.GRAPH_QUERY,
+                event_type="NQL_EXECUTED",
+                name=query.name,
+                input={"intent": query.intent, "statement": statement},
+                output=result,
+                evidence_refs=list(result["vids"]),
+                duration_ms=int((perf_counter() - started_at) * 1000),
+            )
+            return result
+        except (OSError, RuntimeError, ValueError) as exc:
+            trace_recorder.record(
+                source=TraceEventSource.NEBULA,
+                stage=TraceStage.GRAPH_QUERY,
+                event_type="NQL_EXECUTION_FAILED",
+                name=query.name,
+                status=TraceEventStatus.ERROR,
+                input={"intent": query.intent, "statement": statement},
+                error={"type": type(exc).__name__, "message": str(exc)},
+                duration_ms=int((perf_counter() - started_at) * 1000),
+            )
+            raise
+
     def _reverse_neighbors(self, vid: str, edge_type: str, expected_tag: str) -> list[GraphNodeRef]:
         statement = f'GO FROM "{vid}" OVER {edge_type} REVERSELY YIELD src(edge) AS source_vid;'
         output = self._execute(statement)
         return [self._node_from_vid(item) for item in self._extract_vids(output) if self._tag_from_vid(item) == expected_tag]
 
-    def _execute(self, statement: str) -> str:
-        output = self._runner(f"USE {self.graph_space}; {statement}")
-        if "ERROR" in output:
-            raise RuntimeError(f"NebulaGraph query failed: {statement}\n{output[:1000]}")
+    def _execute(self, statement: str, *, record_event: bool = True) -> str:
+        started_at = perf_counter()
+        try:
+            output = self._runner(f"USE {self.graph_space}; {statement}")
+            if "ERROR" in output:
+                raise RuntimeError(f"NebulaGraph query failed: {statement}\n{output[:1000]}")
+        except (OSError, RuntimeError) as exc:
+            if record_event:
+                trace_recorder.record(
+                    source=TraceEventSource.NEBULA,
+                    stage=TraceStage.GRAPH_QUERY,
+                    event_type="NEBULA_QUERY_FAILED",
+                    name="fixed_template_query",
+                    status=TraceEventStatus.ERROR,
+                    input={"graph_space": self.graph_space, "statement": statement},
+                    error={"type": type(exc).__name__, "message": str(exc)},
+                    duration_ms=int((perf_counter() - started_at) * 1000),
+                )
+            raise
+        if record_event:
+            trace_recorder.record(
+                source=TraceEventSource.NEBULA,
+                stage=TraceStage.GRAPH_QUERY,
+                event_type="NEBULA_QUERY_EXECUTED",
+                name="fixed_template_query",
+                input={"graph_space": self.graph_space, "statement": statement},
+                output={"raw_preview": output[:2000]},
+                duration_ms=int((perf_counter() - started_at) * 1000),
+            )
         return output
 
     def _node(self, tag: str, object_id: str) -> GraphNodeRef:
@@ -241,7 +328,6 @@ class NebulaGraphRepository(GraphRepository):
     读取 NebulaGraph。当前实现覆盖 P0 投影中已有 Tag，未投影的事实对象返回空列表或由
     已有当前态 Tag 派生，后续补齐投影后可继续扩展映射。
     """
-
     CATEGORY_FIELDS = [
         "category_id",
         "category_name",
@@ -284,6 +370,7 @@ class NebulaGraphRepository(GraphRepository):
         "warehouse_id",
         "onhand_qty",
         "available_qty",
+        "daily_sales_qty",
         "in_transit_in_qty",
         "inventory_amount",
         "snapshot_time",
@@ -446,7 +533,7 @@ class NebulaGraphRepository(GraphRepository):
                 sku_id=str(row.get("sku_id") or ""),
                 warehouse_id=str(row.get("warehouse_id") or ""),
                 qty=float(row.get("onhand_qty") or row.get("available_qty") or 0.0),
-                daily_sales_qty=0.0,
+                daily_sales_qty=float(row.get("daily_sales_qty") or 0.0),
                 in_transit_po_qty=float(row.get("in_transit_in_qty") or 0.0),
             )
             for row in self._rows("OnhandInventory", self.ONHAND_FIELDS)

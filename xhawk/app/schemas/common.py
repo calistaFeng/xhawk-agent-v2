@@ -35,7 +35,6 @@ class ActionType(StrEnum):
 
 class ReportScope(BaseModel):
     """跨 Agent 报告共用的诊断范围描述。
-
     库存通 `InventoryDiagnosisReport`、远见者 `DemandForecastReport`、
     汇聚 `CognitionReport` 三层报告都复用这个范围结构，放在 common.py
     避免未来 forecast_agent / cognition_agent 包之间产生交叉依赖。
@@ -48,6 +47,7 @@ class ReportScope(BaseModel):
 
 class WarehouseScopeRequest(BaseModel):
     """所有诊断类请求的公共范围参数。"""
+    trace_id: str | None = None
     snapshot_id: str | None = None
     warehouse_scope: list[str] = Field(default_factory=list)
 
@@ -69,7 +69,7 @@ class RiskEvent(BaseModel):
     risk_event_id: str
     severity: Severity
     risk_type: str
-    target_type: Literal["GLOBAL", "CATEGORY", "SKU", "WAREHOUSE", "BATCH"]
+    target_type: Literal["GLOBAL", "CATEGORY", "SKU", "SKU_WAREHOUSE", "WAREHOUSE", "BATCH"]
     target_id: str
     title: str
     evidence: list[EvidenceItem] = Field(default_factory=list)

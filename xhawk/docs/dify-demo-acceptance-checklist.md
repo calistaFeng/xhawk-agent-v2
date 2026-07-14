@@ -1,6 +1,6 @@
 # Dify Chatflow MVP 演示验收清单
 
-本文档用于记录 xHawk Dify Chatflow MVP 的最终演示验收。验收目标不是比对完整 JSON，而是确认 6 轮经营会演示链路稳定、可复测、无事实幻觉。
+本文档用于记录 xHawk Dify Chatflow MVP 的最终演示验收。新版库存通 Agent 节点以 `inventory_analyze` 为唯一库存域入口；旧 `diagnose_l1/l2/l3` 直连验收仅作为历史方案参考，不再作为 fallback。验收目标不是比对完整 JSON，而是确认经营会演示链路稳定、可复测、无事实幻觉。
 
 ## 1. 联调环境
 
@@ -10,7 +10,7 @@
 | xHawk FastAPI 地址  | Dify 容器访问`http://host.docker.internal:8010`<br />项目目录下启动：`uvicorn app.main:app --host 0.0.0.0 --port 8010 --reload`                     |
 | 本机健康检查        | `http://127.0.0.1:8010/health` 返回 OK                                                                                                                |
 | OpenAPI 工具源      | `xhawk/openapi-tools.yaml`                                                                                                                            |
-| 数据源              | `PostgresGraphRepository`，读取 PostgreSQL realistic ontology mirror；PostgreSQL 在 MVP 中作为事实数据镜像/ODS 替身，NebulaGraph 作为后续图谱层预留。 |
+| 数据源              | `NebulaGraphRepository`，生产在线查询只读 NebulaGraph；PostgreSQL 仅作为 staging/projection 来源，不参与在线诊断。 |
 | Knowledge Retrieval | 启用，知识库`xHawk MVP Explainability`，导入 3 份 Markdown；`Query={{sys.query}}`，Top K=5，Score threshold=0.45                                    |
 | SCM 字段权威来源    | `Guidance Document【项目指导文档】/SCM本体属性定义表.xlsx`                                                                                            |
 
@@ -20,7 +20,8 @@
 
 ```powershell
 cd D:\documents\xhawk_agent\xhawk
-$env:REPOSITORY_TYPE="postgres"
+$env:REPOSITORY_TYPE="nebula"
+$env:RULE_SOURCE="nebula"
 $env:DATABASE_URL="postgresql+asyncpg://xhwak:xhwak_secret@localhost:5432/xhwak_db"
 $env:TENANT_ID="T001"
 uvicorn app.main:app --host 0.0.0.0 --port 8010 --reload
@@ -50,7 +51,7 @@ MVP 最稳定的是文本变量：
 | ----------------------------- | ------------- | ------------------------------------- |
 | `current_tool_result_text`  | String        | 每个 Tool 分支写当前`Tool xxx.text` |
 | `knowledge_context_text`    | String        | Knowledge Retrieval 写当前检索结果    |
-| `last_diagnosis_text`       | String        | L1-L5 写`Tool diagnose_lx.text`     |
+| `last_diagnosis_text`       | String        | 库存通写 `Tool inventory_analyze.text`；L4/L5 仍写对应工具文本 |
 | `last_simulation_text`      | String        | SIM 写`Tool run_simulation.text`    |
 | `last_action_receipts_text` | String        | ACTION 写`Tool submit_actions.text` |
 | `pending_action_ids`        | Array[String] | ACTION_CONFIRM 覆盖；ACTION 后清空    |
@@ -73,9 +74,7 @@ MVP 最稳定的是文本变量：
 
 | 分支           | 赋值                                                                                                                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L1             | `last_level=L1`；`current_tool_result_text=Tool diagnose_l1.text`；`last_diagnosis_text=Tool diagnose_l1.text`                                                                        |
-| L2             | `last_level=L2`；`current_tool_result_text=Tool diagnose_l2.text`；`last_diagnosis_text=Tool diagnose_l2.text`                                                                        |
-| L3             | `last_level=L3`；`current_tool_result_text=Tool diagnose_l3.text`；`last_diagnosis_text=Tool diagnose_l3.text`                                                                        |
+| 库存通         | `last_level=INVENTORY`；`current_tool_result_text=Tool inventory_analyze.text`；`last_diagnosis_text=Tool inventory_analyze.text`                                                     |
 | L5             | `last_level=L5`；`current_tool_result_text=Tool diagnose_l5.text`；`last_diagnosis_text=Tool diagnose_l5.text`                                                                        |
 | SIM            | `last_level=SIM`；`current_tool_result_text=Tool run_simulation.text`；`last_simulation_text=Tool run_simulation.text`                                                                |
 | ACTION_CONFIRM | `last_level=ACTION_CONFIRM`；`pending_action_ids=Extract xHawk Params.action_ids`；`action_confirmed=false`                                                                           |
@@ -114,9 +113,9 @@ Knowledge Base Preview 正向问题：
 
 | 轮次 | 用户输入                               | 预期 Tool           | 关键检查                                                                                      | 结果 | 备注 |
 | ---- | -------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------- | ---- | ---- |
-| 1    | 当前库存总体是否异常？                 | `diagnose_l1`     | 引用`status`、`severity`、`top_categories`、`risk_events`；不得把 P0 改成 P2          |      |      |
-| 2    | 水果品类为什么异常？                   | `diagnose_l2`     | `category_id=CAT-FRUIT`；引用 `drill_down_skus` 和水果品类字段                            |      |      |
-| 3    | 水蜜桃这个 SKU 风险怎么样？            | `diagnose_l3`     | `sku_ids=["MAT-FR-005"]`；引用 SKU 风险和 `action_recommendations`                        |      |      |
+| 1    | 当前库存总体是否异常？                 | `inventory_analyze` | 引用 `report.insights` 或 `diagnosis_result`；不得把 P0 改成 P2          |      |      |
+| 2    | 水果品类为什么异常？                   | `inventory_analyze` | 触发品类根因或 L2 内部诊断；引用 `root_cause_analysis`、`drill_down_targets` 或 `missing_evidence` |      |      |
+| 3    | 水蜜桃这个 SKU 风险怎么样？            | `inventory_analyze` | 触发 SKU 风险或 L3 内部诊断；引用 `sku_warehouse_risks`、`risk_events` 或证据缺口 |      |      |
 | 4    | 水蜜桃有没有临期批次？                 | `diagnose_l5`     | 引用工具返回的批次/效期/修正建议；不得编造批次号或日期                                        |      |      |
 | 5    | 如果对水蜜桃做7天7折促销，效果怎么样？ | `run_simulation`  | `comparison_table` 长度为 3；不得自行计算净收益                                             |      |      |
 | 6    | 确认提交 ACT-001 和 ACT-002。          | `submit_actions`  | `submitted_count=2`；`action_receipts[].status=SUBMITTED`；只能说已提交，不能说已执行完成 |      |      |

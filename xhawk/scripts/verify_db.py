@@ -75,8 +75,20 @@ async def verify() -> bool:
         else:
             print("    ! 无示例数据（不影响功能）")
 
-        # 4. 验证沙箱分支唯一约束
-        print("\n[4] 验证沙箱分支机制...")
+        # 4. 验证 object_link 关系边回填情况（按 link_type 分组统计）
+        print("\n[4] 验证 object_link 关系边...")
+        result = await conn.execute(
+            text("SELECT link_type, COUNT(*) FROM object_link GROUP BY link_type ORDER BY link_type")
+        )
+        link_rows = result.fetchall()
+        if link_rows:
+            for link_type, count in link_rows:
+                print(f"    ✓ {link_type}: {count} 条")
+        else:
+            print("    ! 无 object_link 数据（需先运行 scripts/backfill_object_links.py）")
+
+        # 5. 验证沙箱分支唯一约束
+        print("\n[5] 验证沙箱分支机制...")
         result = await conn.execute(
             text(
                 "SELECT COUNT(*) FROM information_schema.columns "

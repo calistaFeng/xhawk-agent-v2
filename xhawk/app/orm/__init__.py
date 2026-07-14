@@ -8,6 +8,7 @@ from .ontology import (
     RiskEvent,
     SandboxBranch,
 )
+from .tracing import TraceBase, TraceEventModel, TraceRunModel
 
 __all__ = [
     "Base",
@@ -15,4 +16,7 @@ __all__ = [
     "RiskEvent",
     "ActionRecommendation",
     "SandboxBranch",
+    "TraceEventModel",
+    "TraceBase",
+    "TraceRunModel",
 ]

@@ -6,11 +6,11 @@
 
 已新增独立 Dify 模板：`dify/templates/_xHawk Starship Workflow MVP.yml`。
 
-这份模板是星航者 Agent 第一版画布入口，保留旧 `dify/templates/_xHawk Supply Chain Diagnosis MVP .yml` 作为诊断 MVP fallback。新模板采用双 LLM 节点：
+这份模板是星航者 Agent 第一版画布入口。旧诊断 Chatflow 模板已删除，不再保留 L1/L2/L3 直连 fallback；库存域任务统一交给库存通 Agent 节点，由节点内部唯一事实工具 `inventory_analyze` 获取事实。新模板采用双 LLM 节点：
 
 - `Starship Planning LLM`：读取 `starvoyager-skills.md`，执行 `intent_recognition` 和 `goal_decomposition`，输出 `PlanningOutput` JSON。
 - `Validate Task Plan`：调用 FastAPI `validate_skill_output`，使用 `skill_name=goal_decomposition` 校验规划输出。
-- `Inventory / Forecast / Procurement / Replenishment` 分支：MVP 阶段串行模拟专业 Agent 分支，优先复用现有诊断、批次、调拨和仿真工具。
+- `Inventory / Forecast / Procurement / Replenishment` 分支：库存通以 Agent 节点语义承接库存域任务，内部只使用 `inventory_analyze`；其他专业分支继续按白名单调用对应工具。
 - `Starship Aggregator LLM`：执行 `conflict_resolution` 和 `strategy_ranking`，收敛专业 Agent 证据。
 - `Validate Aggregation`：调用 FastAPI `validate_skill_output`，使用 `skill_name=strategy_ranking` 校验收敛输出。
 
@@ -39,13 +39,13 @@ Start
 | Parameter Extractor | 星航者的参数理解部分 |
 | Question Classifier + Router | 星航者的路由部分 |
 | Knowledge Retrieval | 所有 Agent 的解释性知识上下文 |
-| L1-L3 Tool Node | 库存通 |
+| 库存通 Dify Agent 节点（内部工具 `inventory_analyze`） | 库存通 |
 | L4-L5 Tool Node | 补给通 |
 | run_simulation Tool Node | 星航者/补给通/远见者的方案对比能力 |
 | ACTION_CONFIRM + submit_actions | 知行者 |
 | LLM Reason Card | 星航者的最终收敛和表达 |
 
-MVP 基线应继续保留，作为多 Agent Workflow 的回退方案。
+当前基线以 Starship Workflow 为准，不再保留旧诊断 Chatflow 回退方案。
 
 ## 2. 多 Agent 目标 DAG
 
@@ -108,6 +108,15 @@ MVP 基线应继续保留，作为多 Agent Workflow 的回退方案。
 
 ### 3.2 Context Pack 构建节点
 
+Context Pack Builder 需要同时注入 Agent Registry 派生上下文，让星航者不是凭 Prompt 猜下游 Agent，而是基于注册表规划。
+
+新增变量：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `available_agents_text` | String | `AgentRegistryService.available_agents_text()` 渲染结果，列出当前 Agent、状态、职责和工具。 |
+| `agent_tool_policy_text` | String | `AgentRegistryService.agent_tool_policy_text()` 渲染结果，列出每个 Agent 的工具白名单和禁止项。 |
+
 可以先用 Variable Assigner / Code Node 组装：
 
 ```json
@@ -162,8 +171,8 @@ MVP 阶段如果 Dify Object 变量不稳定，继续使用 `current_tool_result
 | 项 | 设计 |
 |---|---|
 | 节点形态 | Planning LLM / Dify Agent 节点。 |
-| 输入 | 用户问题、参数抽取结果、Context Pack、Knowledge Context、可用工具白名单。 |
-| 工具白名单 | MVP 不直接调用计算工具；后续可查询本体元数据和历史任务模板。 |
+| 输入 | 用户问题、参数抽取结果、Context Pack、Knowledge Context、`available_agents_text`、`agent_tool_policy_text`。 |
+| 工具白名单 | Planning LLM 不直接调用业务计算工具；只能基于 Agent Registry 生成 Agent 级 TaskPlan。 |
 | 输出 | `TaskPlan`：`goal`、`subtasks`、`assigned_agent`、`required_tools`、`execution_gate`。 |
 | 禁止 | 不生成库存事实，不重算指标，不直接提交动作。 |
 
@@ -180,17 +189,17 @@ Prompt 约束：
 
 | 项 | 设计 |
 |---|---|
-| 节点形态 | Dify Agent 节点，或 Tool Node + LLM 解释节点。 |
-| 输入 | Context Pack、用户问题、Knowledge Context。 |
-| 工具白名单 | `diagnose_l1`、`diagnose_l2`、`diagnose_l3`。 |
-| 输出 | `InventoryDiagnosisInsight`、`risk_events`、`action_recommendations`、`next_steps`。 |
-| 禁止 | 不调用 L4/L5，不提交动作，不把知识库当事实。 |
+| 节点形态 | Dify Agent 节点；不采用 Tool Node + LLM 解释节点作为新版目标形态。 |
+| 输入 | Context Pack、用户问题、Knowledge Context、Agent Registry 派生的库存通任务上下文。 |
+| 工具白名单 | `inventory_analyze`。L1/L2/L3 是库存通后端内部诊断技能，不在 Dify 层拆成固定工具路由。 |
+| 输出 | `InventoryAnalysisResult`，星航者侧包装为 `AgentTaskResult`，包含 `summary`、`result`、`evidence`、`missing_evidence`、`handoff_requests`、`next_steps`。 |
+| 禁止 | 不调用 L4/L5，不提交动作，不把知识库当事实，不自行拼 nGQL。 |
 
 Prompt 约束：
 
 ```text
-你是库存通，只负责 L1-L3 库存诊断。
-所有事实必须来自工具返回。
+你是库存通，负责库存域事实查询、对比、分布、趋势、根因分析和 L1-L3 内部诊断。
+所有事实必须来自 inventory_analyze 工具返回。
 如果需要批次、效期、FEFO 或调拨可行性，handoff_to=补给通。
 ```
 

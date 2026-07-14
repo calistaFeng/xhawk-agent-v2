@@ -20,12 +20,17 @@ packages = [
     "xhawk.app.repository",
     "xhawk.app.schemas",
     "xhawk.app.services",
+    "xhawk.ontology",
+    "xhawk.ontology.rules",
     "xhawk.inventory_agent",
     "xhawk.inventory_agent.api",
     "xhawk.inventory_agent.prompts",
     "xhawk.inventory_agent.schemas",
     "xhawk.inventory_agent.services",
     "xhawk.starship_agent",
+    "xhawk.starship_agent.agents_registry",
+    "xhawk.starship_agent.agents_registry.schemas",
+    "xhawk.starship_agent.agents_registry.services",
     "xhawk.starship_agent.api",
     "xhawk.starship_agent.prompts",
     "xhawk.starship_agent.schemas",
@@ -47,12 +52,17 @@ xhawk = "."
 "xhawk.app.repository" = "app/repository"
 "xhawk.app.schemas" = "app/schemas"
 "xhawk.app.services" = "app/services"
+"xhawk.ontology" = "ontology"
+"xhawk.ontology.rules" = "ontology/rules"
 "xhawk.inventory_agent" = "inventory_agent"
 "xhawk.inventory_agent.api" = "inventory_agent/api"
 "xhawk.inventory_agent.prompts" = "inventory_agent/prompts"
 "xhawk.inventory_agent.schemas" = "inventory_agent/schemas"
 "xhawk.inventory_agent.services" = "inventory_agent/services"
 "xhawk.starship_agent" = "starship_agent"
+"xhawk.starship_agent.agents_registry" = "starship_agent/agents_registry"
+"xhawk.starship_agent.agents_registry.schemas" = "starship_agent/agents_registry/schemas"
+"xhawk.starship_agent.agents_registry.services" = "starship_agent/agents_registry/services"
 "xhawk.starship_agent.api" = "starship_agent/api"
 "xhawk.starship_agent.prompts" = "starship_agent/prompts"
 "xhawk.starship_agent.schemas" = "starship_agent/schemas"
@@ -63,8 +73,10 @@ xhawk = "."
 "xhawk.starship_agent.skills.planning" = "starship_agent/skills/planning"
 
 [tool.setuptools.package-data]
+"xhawk.app" = ["static/traces/*.html", "static/traces/*.css", "static/traces/*.js"]
 "xhawk.inventory_agent.prompts" = ["*.md"]
 "xhawk.starship_agent.prompts" = ["*.md"]
+"xhawk.starship_agent.agents_registry" = ["*.yaml"]
 "xhawk.starship_agent.skills" = ["*.md", "*.yaml"]
 "xhawk.starship_agent.skills.aggregation" = ["*.md"]
 "xhawk.starship_agent.skills.bundles" = ["*.md"]

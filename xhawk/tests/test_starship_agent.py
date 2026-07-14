@@ -23,13 +23,13 @@ def test_validate_goal_decomposition_output_contract() -> None:
             "skill_name": "goal_decomposition",
             "output": {
                 "intent": {
-                    "primary_intent": "batch_fefo_check",
-                    "secondary_intents": ["replenishment_decision"],
-                    "intent_level": "L5",
-                    "task_type": "mixed",
-                    "user_goal": "水蜜桃库存高，能不能调拨并处理临期批次？",
+                    "primary_intent": "sku_inventory_risk",
+                    "secondary_intents": [],
+                    "intent_level": "L3",
+                    "task_type": "cognition",
+                    "user_goal": "水蜜桃库存高，先确认 SKU 风险。",
                     "confidence": "high",
-                    "evidence": ["用户提到库存高", "用户提到调拨", "用户提到临期批次"],
+                    "evidence": ["用户提到库存高", "用户提到水蜜桃"],
                     "missing_slots": [],
                     "requires_clarification": False,
                     "clarification_question": "",
@@ -37,13 +37,13 @@ def test_validate_goal_decomposition_output_contract() -> None:
                     "requires_action": False,
                 },
                 "task_plan": {
-                    "goal": "降低水蜜桃高库存和临期风险",
-                    "planning_rationale": "用户问题涉及库存诊断、调拨和批次效期校验。",
+                    "goal": "识别水蜜桃 SKU 库存风险",
+                    "planning_rationale": "用户问题属于库存域，应交给库存通 Agent 读取事实。",
                     "react_trace": [
                         {
-                            "thought": "用户不是只问库存现状，还在寻找处理方案。",
-                            "observation": "问题包含库存高、调拨和临期批次。",
-                            "decision": "先由库存通识别 SKU 风险，再由补给通校验调拨和批次。",
+                            "thought": "用户要确认 SKU 库存风险。",
+                            "observation": "问题包含库存高和水蜜桃。",
+                            "decision": "由库存通通过 inventory_analyze 获取事实。",
                         }
                     ],
                     "subtasks": [
@@ -51,19 +51,10 @@ def test_validate_goal_decomposition_output_contract() -> None:
                             "task_id": "T1",
                             "assigned_agent": "库存通",
                             "objective": "识别当前库存异常和风险 SKU。",
-                            "required_tools": ["diagnose_l3"],
+                            "required_tools": ["inventory_analyze"],
                             "routing_reason": "用户问题包含库存高，需要库存通先给出风险事实。",
                             "depends_on": [],
-                            "expected_output": "InventoryDiagnosisInsight",
-                        },
-                        {
-                            "task_id": "T2",
-                            "assigned_agent": "补给通",
-                            "objective": "判断调拨、批次效期和 FEFO 可执行性。",
-                            "required_tools": ["diagnose_l4", "diagnose_l5"],
-                            "routing_reason": "用户问题包含调拨和临期批次处理。",
-                            "depends_on": ["T1"],
-                            "expected_output": "ReplenishmentFeasibilityResult",
+                            "expected_output": "InventoryAnalysisResult",
                         },
                     ],
                     "execution_gate": "所有动作建议必须交给知行者二次确认",
@@ -133,6 +124,98 @@ def test_validate_goal_decomposition_rejects_free_query_tool() -> None:
     assert any("自由查询工具" in error for error in body["errors"])
 
 
+def test_validate_goal_decomposition_rejects_inventory_legacy_tools() -> None:
+    response = client.post(
+        "/api/v1/agent/validate-skill-output",
+        json={
+            "skill_name": "goal_decomposition",
+            "output": {
+                "intent": {
+                    "primary_intent": "sku_inventory_risk",
+                    "intent_level": "L3",
+                    "task_type": "cognition",
+                    "user_goal": "查看 MAT-FR-005 库存风险",
+                    "confidence": "high",
+                    "evidence": ["用户指定 SKU 库存风险"],
+                    "missing_slots": [],
+                    "requires_clarification": False,
+                    "clarification_question": "",
+                    "requires_forecast": False,
+                    "requires_action": False,
+                },
+                "task_plan": {
+                    "goal": "查看 MAT-FR-005 库存风险",
+                    "planning_rationale": "旧工具越权示例。",
+                    "react_trace": [
+                        {
+                            "thought": "用户需要 SKU 级库存诊断。",
+                            "observation": "用户给出 SKU。",
+                            "decision": "错误地尝试调用旧 L3 工具。",
+                        }
+                    ],
+                    "subtasks": [
+                        {
+                            "task_id": "T1",
+                            "assigned_agent": "库存通",
+                            "objective": "识别 SKU 库存风险。",
+                            "required_tools": ["diagnose_l3"],
+                            "routing_reason": "旧版直连工具不再允许。",
+                            "depends_on": [],
+                            "expected_output": "InventoryDiagnosisInsight",
+                        }
+                    ],
+                    "execution_gate": "所有动作建议必须交给知行者二次确认",
+                },
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["valid"] is False
+    assert any("未登记工具" in error for error in body["errors"])
+    assert any("越过 库存通 工具白名单" in error for error in body["errors"])
+
+
+def test_validate_goal_decomposition_rejects_unknown_agent() -> None:
+    response = client.post(
+        "/api/v1/agent/validate-skill-output",
+        json={
+            "skill_name": "goal_decomposition",
+            "output": {
+                "intent": {
+                    "primary_intent": "sku_inventory_risk",
+                    "intent_level": "L3",
+                    "task_type": "cognition",
+                    "user_goal": "查看库存风险",
+                    "confidence": "medium",
+                    "requires_forecast": False,
+                    "requires_action": False,
+                },
+                "task_plan": {
+                    "goal": "查看库存风险",
+                    "planning_rationale": "未知 Agent 示例。",
+                    "subtasks": [
+                        {
+                            "task_id": "T1",
+                            "assigned_agent": "库存助手",
+                            "objective": "识别库存风险。",
+                            "required_tools": ["inventory_analyze"],
+                            "expected_output": "InventoryAnalysisResult",
+                        }
+                    ],
+                    "execution_gate": "所有动作建议必须交给知行者二次确认",
+                },
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["valid"] is False
+    assert any("assigned_agent 未登记" in error for error in body["errors"])
+
+
 def test_validate_goal_decomposition_warns_on_clarification_and_missing_slots() -> None:
     response = client.post(
         "/api/v1/agent/validate-skill-output",
@@ -185,7 +268,7 @@ def test_validate_goal_decomposition_warns_on_clarification_and_missing_slots() 
     assert any("缺少 sku_ids" in warning for warning in body["warnings"])
 
 
-def test_validate_goal_decomposition_warns_when_explain_routes_to_diagnosis() -> None:
+def test_validate_goal_decomposition_rejects_when_explain_routes_to_legacy_diagnosis() -> None:
     response = client.post(
         "/api/v1/agent/validate-skill-output",
         json={
@@ -233,7 +316,8 @@ def test_validate_goal_decomposition_warns_when_explain_routes_to_diagnosis() ->
 
     assert response.status_code == 200
     body = response.json()
-    assert body["valid"] is True
+    assert body["valid"] is False
+    assert any("未登记工具" in error for error in body["errors"])
     assert any("EXPLAIN 意图不应调用诊断" in warning for warning in body["warnings"])
 
 
@@ -303,7 +387,7 @@ def test_validate_strategy_ranking_output_contract() -> None:
                         "evidence_chain": [
                             {
                                 "agent": "库存通",
-                                "source": "diagnose_l3",
+                                "source": "inventory_analyze",
                                 "claim": "水蜜桃存在高库存风险。",
                             }
                         ],
@@ -321,6 +405,46 @@ def test_validate_strategy_ranking_output_contract() -> None:
     assert body["valid"] is True
     assert body["errors"] == []
     assert body["warnings"] == []
+
+
+def test_validate_strategy_ranking_rejects_handoff_only_agent_as_fact_source() -> None:
+    response = client.post(
+        "/api/v1/agent/validate-skill-output",
+        json={
+            "skill_name": "strategy_ranking",
+            "output": {
+                "conflict_resolution": {
+                    "conflicts": [],
+                    "converged_facts": [],
+                    "missing_evidence": [],
+                },
+                "decision_synthesis": {
+                    "recommended_strategy": "需要补给通后续校验。",
+                    "alternatives": [],
+                    "risk_tradeoffs": [],
+                    "reason_card": {
+                        "title": "错误事实来源示例",
+                        "conclusion": "错误地把补给通当作已执行事实来源。",
+                        "evidence_chain": [
+                            {
+                                "agent": "补给通",
+                                "source": "diagnose_l5",
+                                "claim": "补给通已经完成批次校验。",
+                            }
+                        ],
+                        "recommended_path": ["L5"],
+                        "final_next_step": "等待补给通正式执行。",
+                    },
+                    "handoff_to": "星航者",
+                },
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["valid"] is False
+    assert any("当作已执行事实来源" in error for error in body["errors"])
 
 
 def test_validate_skill_output_rejects_invalid_schema() -> None:

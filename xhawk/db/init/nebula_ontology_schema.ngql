@@ -220,6 +220,7 @@ CREATE TAG IF NOT EXISTS OnhandInventory (
   available_qty double,
   frozen_qty double,
   near_expiry_qty double,
+  daily_sales_qty double,
   in_transit_in_qty double,
   in_transit_out_qty double,
   dii_days double,

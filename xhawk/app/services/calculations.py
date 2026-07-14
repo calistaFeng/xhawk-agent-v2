@@ -4,18 +4,25 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
+from ontology.rules import RuleResolver
+
 from ..repository import BatchLot, Category, GraphRepository, InventoryPosition, Sku
-from ..rule_resolver import RuleResolver
 from ..schemas import (
+    CalcAbcBreakdownRequest,
+    CalcDeadStockAmountRequest,
     CalcFefoComplianceRequest,
     CalcInventoryAmountRequest,
+    CalcNearExpiryAmountRequest,
     CalcResponse,
     CalcSellThroughProbabilityRequest,
     CalcTransferNetBenefitRequest,
     CalcTurnoverRequest,
 )
 from .method_provider import (
+    calculate_abc_breakdown,
+    calculate_dead_stock_amount,
     calculate_inventory_amount,
+    calculate_near_expiry_amount,
     calculate_sell_through_probability,
     calculate_target_turnover_days,
     calculate_transfer_net_benefit,
@@ -151,6 +158,75 @@ class CalcService:
             rule_values={key: self.rules.get(key, sku=sku, category=category)},
             evidence=[{"formula": "1 - exp(-expected_sales / qty)"}],
         )
+
+    def near_expiry_amount(self, payload: CalcNearExpiryAmountRequest) -> CalcResponse:
+        """计算指定品类/仓库范围下的近效期批次库存金额。"""
+        skus = self._skus_for_scope(payload.category_id)
+        sku_map = {sku.sku_id: sku for sku in skus}
+        category = self._get_category(payload.category_id) if payload.category_id else None
+        lots = self.repository.batch_lots(
+            list(sku_map.keys()), [payload.warehouse_id] if payload.warehouse_id else []
+        )
+        key = "batch.critical_days"
+        amount = calculate_near_expiry_amount(lots, sku_map, self.rules, category=category)
+        return CalcResponse(
+            calculation="near_expiry_amount",
+            inputs={"category_id": payload.category_id, "warehouse_id": payload.warehouse_id, "lot_count": len(lots)},
+            result={"near_expiry_amount": amount},
+            rule_keys=[key],
+            rule_values={key: self.rules.get(key, category=category)},
+            evidence=[{"formula": "sum(lot.qty * sku.unit_cost) where lot.remaining_days <= batch.critical_days"}],
+        )
+
+    def dead_stock_amount(self, payload: CalcDeadStockAmountRequest) -> CalcResponse:
+        """计算指定品类/仓库范围下的呆滞库存金额。"""
+        skus = self._skus_for_scope(payload.category_id)
+        sku_map = {sku.sku_id: sku for sku in skus}
+        category = self._get_category(payload.category_id) if payload.category_id else None
+        positions = [
+            position
+            for position in self.repository.inventory_positions([payload.warehouse_id] if payload.warehouse_id else [])
+            if position.sku_id in sku_map
+        ]
+        key = "dead_stock.max_daily_sales_qty"
+        amount = calculate_dead_stock_amount(positions, sku_map, self.rules, category=category)
+        return CalcResponse(
+            calculation="dead_stock_amount",
+            inputs={
+                "category_id": payload.category_id,
+                "warehouse_id": payload.warehouse_id,
+                "position_count": len(positions),
+            },
+            result={"dead_stock_amount": amount},
+            rule_keys=[key],
+            rule_values={key: self.rules.get(key, category=category)},
+            evidence=[
+                {"formula": "sum(position.qty * sku.unit_cost) where daily_sales_qty <= dead_stock.max_daily_sales_qty and qty > 0"}
+            ],
+        )
+
+    def abc_breakdown(self, payload: CalcAbcBreakdownRequest) -> CalcResponse:
+        """计算指定品类范围（或全量）下的 ABC 分类库存金额占比。"""
+        skus = self._skus_for_scope(payload.category_id)
+        sku_ids = {sku.sku_id for sku in skus}
+        positions_by_sku: dict[str, list[InventoryPosition]] = {}
+        for position in self.repository.inventory_positions([]):
+            if position.sku_id in sku_ids:
+                positions_by_sku.setdefault(position.sku_id, []).append(position)
+        breakdown = calculate_abc_breakdown(skus, positions_by_sku)
+        return CalcResponse(
+            calculation="abc_breakdown",
+            inputs={"category_id": payload.category_id, "sku_count": len(skus)},
+            result={"abc_breakdown": breakdown},
+            evidence=[{"formula": "sum(qty * unit_cost) grouped by sku.abc_class, normalized to share of total"}],
+        )
+
+    def _skus_for_scope(self, category_id: str | None) -> list[Sku]:
+        """按可选品类范围过滤 SKU；不传 category_id 时返回全量 SKU。"""
+        skus = self.repository.skus()
+        if category_id:
+            return [sku for sku in skus if sku.category_id == category_id]
+        return skus
 
     def _get_category(self, category_id: str) -> Category:
         """从 repository 查询品类对象，找不到时抛出业务错误。"""

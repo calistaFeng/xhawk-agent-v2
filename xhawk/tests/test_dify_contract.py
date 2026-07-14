@@ -72,6 +72,12 @@ def test_dify_l1_response_contract() -> None:
             "risk_events",
             "action_recommendations",
             "next_steps",
+            "key_metrics",
+            "anomaly_classification",
+            "priority_categories",
+            "trend_summary",
+            "evidence_chain",
+            "drill_down_navigation",
         },
     )
     _assert_keys(
@@ -88,11 +94,41 @@ def test_dify_l1_response_contract() -> None:
             "inventory_value",
             "core_sku_shortage_rate",
             "longtail_backlog_value",
+            "near_expiry_amount",
+            "dead_stock_amount",
+            "abc_breakdown",
             "top_risk_skus",
             "evidence",
             "next_step",
         },
     )
+    _assert_keys(body["key_metrics"][0], {"metric", "value", "unit", "explanation"})
+    _assert_keys(
+        body["anomaly_classification"],
+        {"primary_status", "severity", "anomaly_types", "reason_codes"},
+    )
+    _assert_keys(
+        body["priority_categories"][0],
+        {
+            "rank",
+            "category_id",
+            "category_name",
+            "status",
+            "severity",
+            "priority_score",
+            "priority_reason",
+            "overstock_amount",
+            "dii",
+            "next_step",
+        },
+    )
+    _assert_keys(body["trend_summary"], {"trend_status", "direction", "basis", "missing_evidence"})
+    _assert_keys(body["evidence_chain"][0], {"claim", "evidence_refs", "metrics", "conclusion"})
+    _assert_keys(
+        body["drill_down_navigation"][0],
+        {"next_level", "target_type", "target_ids", "reason", "request_payload"},
+    )
+    assert body["trend_summary"]["trend_status"] == "UNKNOWN"
     _assert_risk_event(body["risk_events"][0])
     _assert_action_recommendation(body["action_recommendations"][0])
 
@@ -102,12 +138,42 @@ def test_dify_l2_l3_l4_l5_response_contracts() -> None:
         (
             "/api/v1/diagnosis/l2",
             {"category_id": "CAT-FRUIT"},
-            {"diagnosis_id", "snapshot_id", "category", "drill_down_skus", "risk_events", "action_recommendations", "next_steps"},
+            {
+                "diagnosis_id",
+                "snapshot_id",
+                "category_id",
+                "category_name",
+                "status",
+                "severity",
+                "summary",
+                "structure_breakdown",
+                "root_cause_analysis",
+                "core_sku_analysis",
+                "longtail_capital_analysis",
+                "perishable_deterioration",
+                "role_lifecycle_mismatch",
+                "evidence_chain",
+                "drill_down_targets",
+                "risk_events",
+                "action_recommendations",
+                "next_steps",
+                "missing_evidence",
+            },
         ),
         (
             "/api/v1/diagnosis/l3",
             {"sku_ids": ["MAT-FR-005"]},
-            {"diagnosis_id", "snapshot_id", "risk_events", "action_recommendations", "investigations", "next_steps"},
+            {
+                "diagnosis_id",
+                "snapshot_id",
+                "scan_scope",
+                "sku_warehouse_risks",
+                "risk_events",
+                "action_recommendations",
+                "root_cause_trace",
+                "next_steps",
+                "missing_evidence",
+            },
         ),
         (
             "/api/v1/diagnosis/l4",
@@ -125,6 +191,67 @@ def test_dify_l2_l3_l4_l5_response_contracts() -> None:
         response = client.post(path, json=payload)
         assert response.status_code == 200
         _assert_keys(response.json(), expected_keys)
+
+    l2 = client.post("/api/v1/diagnosis/l2", json={"category_id": "CAT-FRUIT"}).json()
+    _assert_keys(
+        l2["structure_breakdown"],
+        {
+            "total_sku_count",
+            "core_sku_count",
+            "longtail_sku_count",
+            "short_life_sku_count",
+            "total_inventory_value",
+            "core_inventory_value",
+            "longtail_inventory_value",
+            "longtail_overstock_value",
+            "near_expiry_amount",
+            "dead_stock_amount",
+            "open_po_qty",
+            "abc_breakdown",
+        },
+    )
+    _assert_keys(
+        l2["root_cause_analysis"][0],
+        {"cause_type", "severity", "confidence", "description", "evidence", "recommended_next_step"},
+    )
+
+    l3 = client.post("/api/v1/diagnosis/l3", json={"sku_ids": ["MAT-FR-005"]}).json()
+    _assert_keys(
+        l3["sku_warehouse_risks"][0],
+        {
+            "risk_instance_id",
+            "sku_id",
+            "sku_name",
+            "warehouse_id",
+            "category_id",
+            "severity",
+            "risk_type",
+            "root_cause",
+            "atomic_metrics",
+            "root_cause_trace",
+            "suggested_next_step",
+        },
+    )
+    _assert_keys(
+        l3["sku_warehouse_risks"][0]["atomic_metrics"],
+        {
+            "qty",
+            "daily_sales_qty",
+            "inventory_value",
+            "target_days",
+            "turnover_days",
+            "dii",
+            "overstock_qty",
+            "overstock_value",
+            "overstock_rate",
+            "shortage_qty",
+            "digest_days",
+            "in_transit_po_qty",
+            "near_expiry_qty",
+            "forecast_qty",
+            "sales_signal_qty",
+        },
+    )
 
     l4 = client.post("/api/v1/diagnosis/l4", json={"sku_ids": ["MAT-FR-005"]}).json()
     if l4["transfer_plans"]:
@@ -193,3 +320,30 @@ def test_dify_simulation_action_and_calc_contracts() -> None:
     calc = client.post("/api/v1/calc/transfer_net_benefit", json={"sku_id": "MAT-FR-005", "quantity": 100})
     assert calc.status_code == 200
     _assert_keys(calc.json(), {"calculation", "inputs", "result", "rule_keys", "rule_values", "evidence"})
+
+    for path, payload in (
+        ("/api/v1/calc/near_expiry_amount", {"category_id": "CAT-FRUIT"}),
+        ("/api/v1/calc/dead_stock_amount", {"category_id": "CAT-FRUIT"}),
+        ("/api/v1/calc/abc_breakdown", {"category_id": "CAT-FRUIT"}),
+    ):
+        calc_response = client.post(path, json=payload)
+        assert calc_response.status_code == 200
+        _assert_keys(calc_response.json(), {"calculation", "inputs", "result", "rule_keys", "rule_values", "evidence"})
+
+
+def test_inventory_analyze_contract() -> None:
+    response = client.post(
+        "/api/v1/agent/inventory/analyze",
+        json={
+            "task_id": "TASK-DIFY-INVENTORY-ANALYZE-001",
+            "user_query": "各品类在不同仓库的分布情况",
+            "task_type": "auto",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    _assert_keys(body, {"task_id", "plan", "report", "diagnosis_result"})
+    assert body["plan"]["task_type"] == "distribution"
+    assert body["report"]["report_id"].startswith("INV-ANALYSIS-")
+    assert body["report"]["rows"]

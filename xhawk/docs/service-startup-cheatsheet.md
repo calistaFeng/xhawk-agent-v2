@@ -15,9 +15,9 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-## 2. 启动 PostgreSQL 和 Redis
+## 2. 启动 staging 数据库和 Redis
 
-当前默认运行路径使用 PostgreSQL 本体镜像作为本地 ODS/数据湖仓替身，Redis 宿主机端口是 `6380`，容器内仍是 `6379`。
+PostgreSQL 只用于 seed、staging 和 NebulaGraph projection，不参与 FastAPI 在线诊断。Redis 宿主机端口是 `6380`，容器内仍是 `6379`。
 
 ```powershell
 cd D:\documents\xhawk_agent\xhawk
@@ -56,21 +56,32 @@ python scripts\seed_demo_ontology.py
 
 该 seed 数据覆盖 ERP/WMS/POS/计划/财务的本体对象镜像，包括品类、仓库、SKU、库存、批次、采购订单、采购价、销售、预测、预算和资金占用。
 
-## 4. 启动 xHawk FastAPI PostgreSQL-backed 服务
+## 4. 刷新 NebulaGraph 投影
 
-用于本地开发、pytest、Dify OpenAPI Tool 联调。
+在线诊断启动前，先把 PostgreSQL staging 数据投影到 NebulaGraph，并把规则写入 `OntologyRule`。
 
 ```powershell
 cd D:\documents\xhawk_agent\xhawk
 
-docker compose -f infrastructure/docker/docker-compose.yml up -d postgres redis
+python scripts\regress_nebula_projection.py --ddl
+```
 
-Xhwak 数据库验证 PostgreSQL：
-python scripts\verify_db.py   
-python scripts\seed_demo_ontology.py   #映射写入
+该脚本会完成：
 
-$env:REPOSITORY_TYPE="postgres"
-$env:DATABASE_URL="postgresql+asyncpg://xhwak:xhwak_secret@localhost:5432/xhwak_db"
+- PostgreSQL `object_link` 回填。
+- PostgreSQL staging -> NebulaGraph P0 投影。
+- 规则中心 JSON -> NebulaGraph `OntologyRule` 投影。
+- NebulaGraph 图结构、关键路径和规则加载 smoke。
+
+## 5. 启动 xHawk FastAPI NebulaGraph-backed 服务
+
+用于本地开发、pytest、Dify OpenAPI Tool 联调。生产在线查询只读 NebulaGraph，PostgreSQL 不参与在线诊断。
+
+```powershell
+cd D:\documents\xhawk_agent\xhawk
+
+$env:REPOSITORY_TYPE="nebula"
+$env:RULE_SOURCE="nebula"
 $env:TENANT_ID="T001"
 $env:DEFAULT_SNAPSHOT_ID="SNAP-20260702-POSTGRES-REALISTIC"
 
@@ -87,26 +98,12 @@ Invoke-RestMethod -Method Get -Uri http://127.0.0.1:8010/health
 
 ```text
 status=ok
-repository_type=postgres
-repository=PostgresGraphRepository
-```
-
-默认运行时事实数据源使用 PostgreSQL；如需验证 NebulaGraph 主读路径，可在已完成 DDL 和投影写入后设置：
-
-```powershell
-$env:REPOSITORY_TYPE="nebula"
-```
-
-此时 `/health` 应返回：
-
-```text
 repository_type=nebula
 repository=NebulaGraphRepository
+rule_source=nebula
 ```
 
-注意：当前 NebulaGraphRepository 已实现 P0 投影 Tag 的结构化读取，库存批次、成本财务等事实对象已纳入 NebulaGraph 主读路径。修改投影后建议运行 `python scripts\regress_nebula_projection.py`。
-
-## 5. Dify 访问 FastAPI 的地址
+## 6. Dify 访问 FastAPI 的地址
 
 Dify 在 Docker 中运行时，OpenAPI server URL 使用：
 
@@ -120,9 +117,9 @@ Dify 和 FastAPI 都在本机直接运行时，OpenAPI server URL 使用：
 http://127.0.0.1:8010
 ```
 
-## 6. Dify 工具 Smoke Test
+## 7. Dify 工具 Smoke Test
 
-先启动 PostgreSQL-backed FastAPI 服务，再运行：
+先启动 NebulaGraph-backed FastAPI 服务，再运行：
 
 ```powershell
 cd D:\documents\xhawk_agent\xhawk
@@ -193,22 +190,10 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8010/api/v1/simulation/run 
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8010/api/v1/actions/submit -ContentType "application/json" -Body '{"action_ids":["ACT-001","ACT-002"],"actions":[],"approver":"demo-user","note":"MVP smoke test"}'
 ```
 
-NebulaGraph 只读 adapter：品类到 SKU：
+本体语义到图谱推理链路：
 
 ```powershell
-Invoke-RestMethod -Method Get -Uri http://127.0.0.1:8010/api/v1/graph/nebula/category/CAT-FRUIT/skus
-```
-
-NebulaGraph 只读 adapter：SKU 供应链信号：
-
-```powershell
-Invoke-RestMethod -Method Get -Uri http://127.0.0.1:8010/api/v1/graph/nebula/sku/MAT-FR-005/signals
-```
-
-NebulaGraph 只读 adapter：风险到动作建议：
-
-```powershell
-Invoke-RestMethod -Method Get -Uri http://127.0.0.1:8010/api/v1/graph/nebula/risk/11111111-1111-4111-8111-111111111111/actions
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8010/api/v1/graph/semantic/query -ContentType "application/json" -Body '{"user_query":"水果品类库存有点高，帮我看结构性失衡","category_id":"CAT-FRUIT"}'
 ```
 
 ## 9. NebulaGraph 服务
@@ -389,3 +374,24 @@ docker compose -f infrastructure/docker/docker-compose.yml down nebula-metad neb
 ### 演进定位
 
 当前 MVP 先用 PostgreSQL 保存事实对象镜像；NebulaGraph 是下一阶段知识图谱/本体图谱层，用于承载对象关系、风险传播、供应链路径和 ReasonCard 链路。后续可从 `aquilair_object` / `object_link` 将对象和关系投影到 NebulaGraph。
+## 10. 开发/测试执行追踪
+
+执行追踪用于在一次运行结束后回放 Dify、Agent、工具、语义计划和审计 nGQL。完整初始化、启动和验收命令见 `docs/execution-tracing.md`。
+
+已有 PostgreSQL 环境先执行：
+
+```powershell
+Get-Content -Raw -Encoding UTF8 db/init/002_create_trace_tables.sql |
+  docker exec -i xhwak-postgres psql -U xhwak -d xhwak_db
+```
+
+启用并启动：
+
+```powershell
+$env:TRACE_ENABLED="true"
+$env:TRACE_UI_ENABLED="true"
+$env:TRACE_UI_BASE_URL="http://127.0.0.1:8010/internal/traces"
+uvicorn app.main:app --host 0.0.0.0 --port 8010 --reload
+```
+
+追踪台：`http://127.0.0.1:8010/internal/traces`。

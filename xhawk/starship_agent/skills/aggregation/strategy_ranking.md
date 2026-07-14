@@ -29,7 +29,7 @@
     "evidence_chain": [
       {
         "agent": "库存通",
-        "source": "diagnose_l3",
+        "source": "inventory_analyze",
         "claim": "工具返回显示 SKU 存在高库存风险"
       }
     ],
@@ -52,4 +52,3 @@
   "decision_synthesis": {}
 }
 ```
-

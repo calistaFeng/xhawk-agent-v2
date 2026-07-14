@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 IntentLevel = Literal["L1", "L2", "L3", "L4", "L5", "SIM", "ACTION", "EXPLAIN"]
 TaskType = Literal["cognition", "decision", "execution", "mixed"]
 Confidence = Literal["high", "medium", "low"]
-AgentName = Literal["库存通", "远见者", "采购通", "补给通", "知行者"]
+AgentName = str
 PrimaryIntent = Literal[
     "global_inventory_health",
     "category_inventory_risk",

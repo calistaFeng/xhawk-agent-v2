@@ -1,6 +1,6 @@
 # 图谱投影设计表
 
-本文档定义从业务系统、湖仓或 PostgreSQL 镜像层投影到 NebulaGraph 的第一版规则。它用于指导后续 DDL、导入脚本和 `OntologyService` / `GraphRelationService` 的实现。
+本文档定义从业务系统、湖仓或 PostgreSQL 镜像层投影到 NebulaGraph 的第一版规则。它用于指导后续 DDL、导入脚本、`OntologyDataService`、`GraphReasoningService` 和库存通关系分析服务的实现。
 
 ## 分层边界
 
@@ -74,6 +74,6 @@
 
 1. 根据本文档重写 NebulaGraph DDL。
 2. 为 `aquilair_object` 和 `object_link` 增加投影脚本，生成 Vertex / Edge 写入语句。
-3. 新增 `GraphQueryRepository` 或 Nebula adapter，避免把 nGQL 写入 `DiagnosisService`。
-4. 将 `GraphRelationService` 中的 Python 内存推理逐步迁移为图查询模板。
+3. 新增或扩展 `NebulaGraphQueryRepository`，避免把 nGQL 写入 `DiagnosisService`。
+4. 将 `InventoryGraphRelationService` 中仍保留的 Python 内存关系分析逐步迁移为 `ontology/query` 图查询模板。
 5. 用 smoke test 验证：DDL 创建、样例投影、图查询端点、Dify 工具链路。

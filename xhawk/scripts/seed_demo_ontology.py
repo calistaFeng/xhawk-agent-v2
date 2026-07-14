@@ -10,7 +10,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import asdict, is_dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -379,7 +379,7 @@ def _payload(item: Any) -> dict[str, Any]:
     """将 dataclass 转为 JSON payload，并补充部分兼容字段。"""
     if not is_dataclass(item):
         raise TypeError(f"Seed payload must be a dataclass: {item!r}")
-    payload = _jsonable(asdict(item))
+    payload = cast(dict[str, Any], _jsonable(asdict(item)))
     if isinstance(item, Category):
         payload["category_name"] = item.name
     return payload

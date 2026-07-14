@@ -4,12 +4,16 @@
 import sys
 import urllib.request
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+def _configure_console() -> None:
+    """将 Windows 控制台输出切到 UTF-8，避免中文执行日志乱码。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8", errors="replace")
 
 
-def check_service(name, port):
+def check_service(name: str, port: int) -> bool:
     """检查服务端口是否可访问。"""
     url = f"http://localhost:{port}/status"
     try:
@@ -25,7 +29,7 @@ def check_service(name, port):
         return False
 
 
-def check_studio():
+def check_studio() -> bool:
     """检查 NebulaGraph Studio 是否可访问。"""
     url = "http://localhost:7001"
     try:
@@ -40,7 +44,9 @@ def check_studio():
         return False
 
 
-def main():
+def main() -> int:
+    """验证 NebulaGraph 相关服务是否可访问。"""
+    _configure_console()
     print("=" * 50)
     print("NebulaGraph 服务验证")
     print("=" * 50)

@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Final
+from typing import Any, Final
 
 # xHawk 演示供应链本体数据的最小可行映射，定义核心实体到 NebulaGraph 标准 Tag 的名称对应关系。
 MVP_ONTOLOGY_MAPPING: Final[dict[str, str]] = {
@@ -255,6 +255,21 @@ class CapitalOccupancy:
     rate: float
     calculation_date: datetime
 
+
+@dataclass(frozen=True)
+class ObjectLinkRef:
+    """对象关系边的只读引用。
+    使用业务键（object_type + pk_biz）而非数据库 UUID，便于跨 repository 消费。
+    """
+
+    link_type: str
+    from_object_type: str
+    from_pk_biz: str
+    to_object_type: str
+    to_pk_biz: str
+    properties: dict[str, Any]
+
+
 # TODO 诊断服务只认此接口！
 class GraphRepository(ABC):
     """Read/write boundary for xHawk demo supply-chain ontology data.
@@ -362,6 +377,18 @@ class GraphRepository(ABC):
         """读取财务资金占用，可按仓库过滤。"""
         raise NotImplementedError
 
+    def object_links(
+        self,
+        link_types: list[str] | None = None,
+        from_pk_biz: str | None = None,
+        to_pk_biz: str | None = None,
+    ) -> list[ObjectLinkRef]:
+        """读取对象关系边，可按关系类型、起点或终点业务键过滤。
+        非抽象方法：默认未实现；PostgreSQL staging 工具可按需覆写，
+        在线诊断路径应优先使用 NebulaGraph 原生图边。
+        """
+        raise NotImplementedError("object_links() is not implemented for this repository")
+
 
 from .nebula import (  # noqa: E402
     CategorySkuGraph,
@@ -371,7 +398,6 @@ from .nebula import (  # noqa: E402
     RiskActionPath,
     SkuSupplySignals,
 )
-from .postgres import PostgresGraphRepository  # noqa: E402
 
 __all__ = [
     "BatchLot",
@@ -388,7 +414,7 @@ __all__ = [
     "NebulaGraphRepository",
     "NebulaGraphQueryRepository",
     "ONTOLOGY_TAG_ALIASES",
-    "PostgresGraphRepository",
+    "ObjectLinkRef",
     "PurchaseOrder",
     "PurchasePrice",
     "ReplenishmentParam",

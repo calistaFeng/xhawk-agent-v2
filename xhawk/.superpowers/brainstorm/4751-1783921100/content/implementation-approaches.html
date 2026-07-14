@@ -1,0 +1,70 @@
+<h2>三种落地路线</h2>
+<p class="subtitle">第一版目标：面向开发/测试，在运行完成后回放完整链路</p>
+
+<div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+  <div class="card" data-choice="dify-only" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:18px;min-height:180px;background:#f8fafc;">
+      <div style="padding:10px;border:2px solid #64748b;background:#fff;text-align:center;">Dify Workflow 日志</div>
+      <div style="text-align:center;font-size:24px;padding:8px;">↓</div>
+      <div style="padding:10px;border:1px dashed #94a3b8;background:#fff;text-align:center;">人工查看 FastAPI 日志</div>
+      <div style="text-align:center;font-size:12px;margin-top:10px;">两套记录，靠时间和请求参数人工对齐</div>
+    </div>
+    <div class="card-body">
+      <h3>A. 只增强 Dify 日志</h3>
+      <p>最快，但只能较好地看到画布节点；FastAPI 内部语义计划、审计 nGQL 和子步骤仍然割裂。</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>优点</h4><ul><li>改动最少</li><li>无需新存储</li></ul></div>
+        <div class="cons"><h4>缺点</h4><ul><li>跨系统无法完整串联</li><li>不利于自动校验和检索</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-choice="xhawk-trace" onclick="toggleSelect(this)" style="border:2px solid #0f766e;">
+    <div class="card-image" style="padding:18px;min-height:180px;background:#f0fdfa;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div style="padding:10px;border:2px solid #334155;background:#fff;text-align:center;">Dify 阶段事件</div>
+        <div style="padding:10px;border:2px solid #0f766e;background:#fff;text-align:center;">FastAPI 内部事件</div>
+      </div>
+      <div style="text-align:center;font-size:24px;padding:8px;">↘　↙</div>
+      <div style="padding:10px;border:2px solid #b45309;background:#fff;text-align:center;">xHawk Trace Store</div>
+      <div style="text-align:center;font-size:24px;padding:8px;">↓</div>
+      <div style="padding:10px;border:1px solid #0f766e;background:#fff;text-align:center;">xHawk 运行追踪台</div>
+    </div>
+    <div class="card-body">
+      <div class="label">推荐</div>
+      <h3>B. xHawk 结构化 Trace</h3>
+      <p>Dify 和 FastAPI 都写入统一 TraceEvent，由 trace_id 串联；追踪台按业务阶段展示。</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>优点</h4><ul><li>完整覆盖业务语义</li><li>数据模型和脱敏可控</li><li>可自动做回归校验</li></ul></div>
+        <div class="cons"><h4>代价</h4><ul><li>需要新增事件 API、存储和 UI</li><li>Dify DSL 需增加记录节点</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-choice="otel-platform" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:18px;min-height:180px;background:#fffbeb;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div style="padding:10px;border:1px solid #92400e;background:#fff;text-align:center;">Dify / LLM SDK</div>
+        <div style="padding:10px;border:1px solid #92400e;background:#fff;text-align:center;">FastAPI OTel</div>
+      </div>
+      <div style="text-align:center;font-size:24px;padding:8px;">↓</div>
+      <div style="padding:10px;border:2px solid #92400e;background:#fff;text-align:center;">Langfuse / Jaeger / Phoenix</div>
+      <div style="text-align:center;font-size:12px;margin-top:10px;">使用外部可观测平台的 Trace UI</div>
+    </div>
+    <div class="card-body">
+      <h3>C. 通用可观测平台</h3>
+      <p>标准化程度高，适合长期规模化；但需要额外服务，供应链语义仍要二次定制。</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>优点</h4><ul><li>成熟 Trace 能力</li><li>指标、耗时、模型成本生态好</li></ul></div>
+        <div class="cons"><h4>缺点</h4><ul><li>增加部署与运维</li><li>业务阶段和证据链展示不够贴合</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:18px;padding:16px;border-left:4px solid #0f766e;background:#f0fdfa;">
+  <h3 style="margin-top:0;">推荐结论</h3>
+  <p><strong>第一版采用 B。</strong>先把 xHawk 的阶段、证据和工具契约做成结构化事件；事件模型预留 OpenTelemetry 字段，后续需要性能监控或模型成本分析时再导出到 Langfuse/Jaeger，而不让外部平台反向决定业务模型。</p>
+</div>
+
+<p class="subtitle">点击选择一条路线；选择结果会回传到 Codex。</p>

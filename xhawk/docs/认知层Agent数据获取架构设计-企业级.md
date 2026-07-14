@@ -2,6 +2,8 @@
 
 > 本文档描述 xHawk 平台从 MVP 向企业级供应链多 Agent 迭代升级时，认知层诊断分析智能体（库存通）的数据获取架构。基于湖仓（Iceberg）+ NebulaGraph 重本体 + 混合访问模式的技术底座，结合行业落地实践设计。
 
+> 当前生产实现决策（2026-07-09）：FastAPI 在线诊断、计算和语义推理统一只读 NebulaGraph；PostgreSQL 仅作为 seed、staging 和 projection 来源，不再作为运行时事实源。本文中关于 PostgresGraphRepository 作为事实源的早期描述仅代表历史阶段。
+
 ---
 
 ## 1. 架构总览
@@ -533,7 +535,7 @@ MethodProvider 预计算：
 - 计算函数必须放入 `MethodProvider`，不在 `DiagnosisService` 中直接实现
 - 业务规则必须通过 `RuleResolver` 读取，不在代码中硬编码
 - API 层只做 HTTP 适配，业务逻辑在 Service 层
-- `repository_type=postgres` 是运行时事实数据源路径，NebulaGraph 通过只读图查询 adapter 接入
+- `repository_type=nebula` 是唯一在线事实数据源路径，PostgreSQL 只作为 seed、staging 和 projection 来源
 - NebulaGraph 接入时新增独立 adapter，不把图数据库查询逻辑写入诊断服务
 - 不做无关重构，保持变更小而可验证
 

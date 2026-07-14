@@ -15,6 +15,7 @@ SkillName = Literal[
 class ValidateSkillOutputRequest(BaseModel):
     """Dify Tool Node 提交的星航者 Skill 输出校验请求。"""
 
+    trace_id: str | None = None
     skill_name: SkillName
     output: dict[str, Any] = Field(default_factory=dict)
 
@@ -25,4 +26,3 @@ class ValidateSkillOutputResponse(BaseModel):
     valid: bool
     errors: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
-

@@ -27,8 +27,10 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     debug: bool = False
     log_level: str = "INFO"
-    # 运行时事实数据源可走 PostgreSQL 或 NebulaGraph；PostgreSQL 仍保留为 seed / 投影源。
-    repository_type: str = "postgres"
+    # 在线诊断唯一事实源是 NebulaGraph；PostgreSQL 只作为离线 staging / projection 来源。
+    repository_type: str = "nebula"
+    # 在线规则唯一来源是 NebulaGraph OntologyRule；JSON 只作为规则入图的离线配置文件。
+    rule_source: str = "nebula"
     tenant_id: str = "T001"
     default_snapshot_id: str = "SNAP-20260702-POSTGRES-REALISTIC"
 
@@ -59,20 +61,40 @@ class Settings(BaseSettings):
     dify_api_url: str = "http://localhost:5001"
     dify_api_key: str = "your-dify-api-key"
 
+    # 开发/测试执行追踪。默认关闭，不改变 NebulaGraph 在线业务事实主链路。
+    trace_enabled: bool = False
+    trace_ui_enabled: bool = False
+    trace_write_token: str = ""
+    trace_read_token: str = ""
+    trace_ui_base_url: str = "http://127.0.0.1:8010/internal/traces"
+    trace_retention_days: int = 30
+    trace_max_payload_bytes: int = 262_144
+    trace_preview_rows: int = 100
+
     @field_validator("repository_type", mode="before")
     @classmethod
     def parse_repository_type(cls, value: Any) -> str:
-        """解析并校验 repository（存储库）类型；运行时支持 PostgreSQL 或 NebulaGraph。"""
-        repository_type = str(value or "postgres").strip().lower()
-        allowed = {"nebula", "postgres"}
+        """解析并校验在线事实源；生产运行只允许 NebulaGraph。"""
+        repository_type = str(value or "nebula").strip().lower()
+        allowed = {"nebula"}
         if repository_type not in allowed:
             raise ValueError(f"repository_type must be one of {sorted(allowed)}")
         return repository_type
 
-    @field_validator("debug", mode="before")
+    @field_validator("rule_source", mode="before")
     @classmethod
-    def parse_debug(cls, value: Any) -> bool:
-        """兼容字符串形式的 debug 开关。"""
+    def parse_rule_source(cls, value: Any) -> str:
+        """解析在线规则来源；生产运行只允许真实连接 NebulaGraph 读取 OntologyRule。"""
+        rule_source = str(value or "nebula").strip().lower()
+        allowed = {"graph", "nebula"}
+        if rule_source not in allowed:
+            raise ValueError(f"rule_source must be one of {sorted(allowed)}")
+        return rule_source
+
+    @field_validator("debug", "trace_enabled", "trace_ui_enabled", mode="before")
+    @classmethod
+    def parse_bool_switch(cls, value: Any) -> bool:
+        """兼容字符串形式的应用功能开关。"""
         if isinstance(value, str):
             normalized = value.strip().lower()
             if normalized in {"true", "1", "yes", "on", "debug", "dev", "development"}:

@@ -1,3 +1,7 @@
+
+"""API 层 Pydantic schema，语义查询服务外部契约
+这是 HTTP 契约 schema，不是 ontology semantic domain model。"""
+
 from __future__ import annotations
 
 from typing import Any, Literal
@@ -5,11 +9,11 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 SemanticIntentName = Literal[
+    "category_inventory_drilldown",
     "sku_supply_context",
     "warehouse_inventory_context",
     "risk_action_context",
 ]
-
 
 class SemanticQueryRequest(BaseModel):
     """语义层动态查询请求。语义查询 schema
@@ -26,7 +30,6 @@ class SemanticQueryRequest(BaseModel):
 
 class SemanticQueryResponse(BaseModel):
     """语义层动态查询响应。"""
-
     snapshot_id: str
     semantic_plan: dict[str, Any]
     result: dict[str, Any]

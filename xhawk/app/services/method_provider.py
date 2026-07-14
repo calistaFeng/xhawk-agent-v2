@@ -5,8 +5,9 @@ from dataclasses import dataclass
 from math import exp
 from typing import Any
 
+from ontology.rules import RuleResolver
+
 from ..repository import BatchLot, Category, InventoryPosition, Sku
-from ..rule_resolver import RuleResolver
 
 
 @dataclass(frozen=True)
@@ -152,6 +153,58 @@ def is_fefo_compliant(lot: BatchLot, rules: RuleResolver, sku: Sku | None = None
     """按 FEFO 排名判断批次是否可被优先调拨。"""
     min_rank = int(rules.get("batch.fefo_transfer_min_rank", sku=sku))
     return lot.fefo_rank < min_rank
+
+
+def calculate_near_expiry_amount(
+    lots: list[BatchLot],
+    sku_by_id: dict[str, Sku],
+    rules: RuleResolver,
+    category: Category | None = None,
+) -> float:
+    """近效期金额：剩余天数不超过批次关键阈值（复用 batch.critical_days）的批次库存金额汇总。"""
+    total = 0.0
+    for lot in lots:
+        sku = sku_by_id.get(lot.sku_id)
+        if sku is None:
+            continue
+        critical_days = int(rules.get("batch.critical_days", sku=sku, category=category))
+        if lot.remaining_days <= critical_days:
+            total += float(lot.qty) * sku.unit_cost
+    return total
+
+
+def calculate_dead_stock_amount(
+    positions: list[InventoryPosition],
+    sku_by_id: dict[str, Sku],
+    rules: RuleResolver,
+    category: Category | None = None,
+) -> float:
+    """呆滞库存金额：日均动销不超过呆滞阈值且仍有库存的库存位置金额汇总。"""
+    total = 0.0
+    for position in positions:
+        sku = sku_by_id.get(position.sku_id)
+        if sku is None:
+            continue
+        threshold = float(rules.get("dead_stock.max_daily_sales_qty", sku=sku, category=category))
+        if position.qty > 0 and position.daily_sales_qty <= threshold:
+            total += float(position.qty) * sku.unit_cost
+    return total
+
+
+def calculate_abc_breakdown(
+    skus: list[Sku],
+    positions_by_sku: dict[str, list[InventoryPosition]],
+) -> dict[str, float]:
+    """按 ABC 分级汇总库存金额占比；无库存时各分级占比为 0。"""
+    amount_by_class: dict[str, float] = {}
+    for sku in skus:
+        positions = positions_by_sku.get(sku.sku_id, [])
+        sku_amount = sum(float(position.qty) * sku.unit_cost for position in positions)
+        amount_by_class[sku.abc_class] = amount_by_class.get(sku.abc_class, 0.0) + sku_amount
+    total = sum(amount_by_class.values())
+    if not total:
+        return {abc_class: 0.0 for abc_class in amount_by_class}
+    return {abc_class: amount / total for abc_class, amount in amount_by_class.items()}
 
 
 def recommend_batch_disposition(

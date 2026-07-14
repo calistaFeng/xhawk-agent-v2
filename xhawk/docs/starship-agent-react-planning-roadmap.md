@@ -121,7 +121,7 @@
         "task_id": "T1",
         "assigned_agent": "库存通",
         "objective": "识别目标 SKU 的库存风险、风险等级和动作候选。",
-        "required_tools": ["diagnose_l3"],
+        "required_tools": ["inventory_analyze"],
         "routing_reason": "用户问题包含 SKU 或商品库存风险。",
         "depends_on": [],
         "expected_output": "InventoryDiagnosisInsight"

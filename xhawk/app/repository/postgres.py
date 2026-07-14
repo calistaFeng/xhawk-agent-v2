@@ -5,9 +5,9 @@ from typing import Any
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.engine import URL
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, aliased, sessionmaker
 
-from ..orm.ontology import AquilairObject
+from ..orm.ontology import AquilairObject, ObjectLink
 from . import (
     BatchLot,
     CapitalOccupancy,
@@ -18,6 +18,7 @@ from . import (
     InventoryBudget,
     InventoryPosition,
     InventoryTransaction,
+    ObjectLinkRef,
     PurchaseOrder,
     PurchasePrice,
     ReplenishmentParam,
@@ -382,6 +383,41 @@ class PostgresGraphRepository(GraphRepository):
         if warehouse_scope:
             occupancies = [o for o in occupancies if o.warehouse_id in warehouse_scope]
         return occupancies
+
+    def object_links(
+        self,
+        link_types: list[str] | None = None,
+        from_pk_biz: str | None = None,
+        to_pk_biz: str | None = None,
+    ) -> list[ObjectLinkRef]:
+        """通过对 aquilair_object 做两次 join 解析 object_link 边，返回业务键而非数据库 UUID。"""
+        from_obj = aliased(AquilairObject)
+        to_obj = aliased(AquilairObject)
+        with self._session_factory() as session:
+            stmt = (
+                select(ObjectLink, from_obj, to_obj)
+                .join(from_obj, ObjectLink.from_object_id == from_obj.object_id)
+                .join(to_obj, ObjectLink.to_object_id == to_obj.object_id)
+                .where(ObjectLink.tenant_id == self.tenant_id)
+            )
+            if link_types:
+                stmt = stmt.where(ObjectLink.link_type.in_(link_types))
+            if from_pk_biz:
+                stmt = stmt.where(from_obj.pk_biz == from_pk_biz)
+            if to_pk_biz:
+                stmt = stmt.where(to_obj.pk_biz == to_pk_biz)
+            rows = session.execute(stmt).all()
+            return [
+                ObjectLinkRef(
+                    link_type=link.link_type,
+                    from_object_type=from_row.object_type,
+                    from_pk_biz=from_row.pk_biz,
+                    to_object_type=to_row.object_type,
+                    to_pk_biz=to_row.pk_biz,
+                    properties=dict(link.properties or {}),
+                )
+                for link, from_row, to_row in rows
+            ]
 
     def _payloads(self, object_types: list[str]) -> list[dict[str, Any]]:
         """按对象类型读取 payload，自动管理数据库会话。"""

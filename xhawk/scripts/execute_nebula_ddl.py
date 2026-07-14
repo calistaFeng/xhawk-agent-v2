@@ -1,17 +1,22 @@
 """
-执行 NebulaGraph DDL 语句,建立 NebulaGraph Schema.
+执行 NebulaGraph DDL 语句,
+建立 NebulaGraph Schema.
 """
 import os
 import subprocess
 import sys
 
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+def _configure_console() -> None:
+    """将 Windows 控制台输出切到 UTF-8，避免中文执行日志乱码。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8", errors="replace")
 
 
-def execute_ddl(ddl_path):
+def execute_ddl(ddl_path: str) -> bool:
+    """执行指定 DDL 文件中的 NebulaGraph 语句。"""
     if not os.path.exists(ddl_path):
         print(f"✗ DDL 文件不存在: {ddl_path}")
         return False
@@ -102,6 +107,7 @@ def execute_ddl(ddl_path):
 
 
 if __name__ == "__main__":
+    _configure_console()
     ddl_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "db", "init", "nebula_ontology_schema.ngql")
 
     if len(sys.argv) > 1:

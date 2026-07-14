@@ -10,7 +10,7 @@
 
 - FastAPI 诊断服务：L1-L5、Simulation、Actions Submit。
 - Dify Chatflow：参数抽取、路由、Knowledge Retrieval、OpenAPI Tool 调用、Reason Card、Answer。
-- Repository 数据边界：`PostgresGraphRepository` 读取 PostgreSQL realistic ontology mirror，作为事实数据源和 NebulaGraph 投影源；`NebulaGraphQueryRepository` 负责只读图谱关系查询，并由 `OntologyService` 组装 Context Pack。远端本体平台接入需新增独立 repository 或同步适配器。
+- Repository 数据边界：生产在线查询固定使用 `NebulaGraphRepository` 和 `NebulaGraphQueryRepository`，L1-L5 诊断、计算工具和语义推理均从 NebulaGraph 读取事实；PostgreSQL 只作为 staging/projection 来源，不参与在线诊断。动态图谱推理由 `ontology.query.GraphReasoningService` 通过审计后的模板 nGQL 组装上下文。
 
 尚未落地的是：
 
@@ -34,7 +34,7 @@
 | Agent | 当前 MVP 实现 | 后续演进 |
 |---|---|---|
 | 星航者 | Dify Router + LLM Reason Card | Dify Aggregator Agent / 独立编排 Agent |
-| 库存通 | `diagnose_l1` / `diagnose_l2` / `diagnose_l3` | Dify Agent 节点 + Method Provider |
+| 库存通 | `inventory_analyze` | Dify Agent 节点 + NebulaGraph-backed 分析/诊断服务 |
 | 远见者 | Reason Card 中的预测/生命周期解释维度 | 预测偏差与生命周期专用 Agent |
 | 采购通 | L3 动作建议中的 PO/采购动作维度 | 采购方案 Agent + PO Method Provider |
 | 补给通 | `diagnose_l4` / `diagnose_l5` | 调拨/批次/FEFO Agent |
@@ -72,7 +72,7 @@ xHawk 的长期目标按“认知层、决策层、执行层”演进。三层�
 | Agent | 核心问题 | 负责层级 | 职责 | 非职责 | MVP 实现方式 |
 |---|---|---|---|---|---|
 | 星航者 | “用户目标如何拆解、应调度哪些 Agent、最终如何收敛？” | 全局编排、任务规划、Explain、Reason Card | 理解目标、任务分解、Agent 调度、冲突收敛、方案排序、最终回答组织 | 不重算 DII/净收益/FEFO；不编造工具未返回事实；不越过知行者直接执行动作 | Chatflow Router + LLM Reason Card；后续升级为 Planning/Aggregator Agent |
-| 库存通 | “库存异常在哪里，严重程度如何？” | 认知层、L1-L3 | 全局、品类、SKU 级库存诊断；销售速率/安全库存等确定性指标解释；输出 RiskEvent 和 ActionRecommendation 候选 | 不做批次效期穿透；不提交动作；不判断 ERP/WMS 执行状态 | L1/L2/L3 Tool Node |
+| 库存通 | “库存异常在哪里，严重程度如何？” | 认知层、L1-L3 | 全局、品类、SKU 级库存诊断；库存事实查询、分布、对比、趋势和根因分析；输出 RiskEvent 和 ActionRecommendation 候选 | 不做批次效期穿透；不提交动作；不判断 ERP/WMS 执行状态 | Dify Agent 节点，唯一事实工具 `inventory_analyze` |
 | 远见者 | “未来需求、预测偏差、生命周期和外部因素是否解释了风险？” | 认知层、预测/需求解释，辅助 L1-L3/SIM | 需求预测、不确定性量化、外部因子感知、生命周期判断、保供风险评估、证据链解释 | 不生成库存事实；不替代诊断工具；无预测/外部因子数据时必须输出 `missing_evidence` | MVP 先作为 Reason Card 维度；近期接统计预测 Method Provider |
 | 采购通 | “采购侧还能做什么干预？” | 决策层、L3 动作空间、采购方案 | 在途 PO 检查、停采/减采/采购参数调整建议、采购执行风险提示 | 不直接改采购单；不绕过审批；不声称 PO 已冻结或已执行 | MVP 复用 L3 动作建议 |
 | 补给通 | “能不能调拨、调拨是否值得、批次是否可执行？” | 决策层、L4-L5 | 仓间水位、调拨净收益、FEFO、批次效期、L5 反向修正 L4、调仓指令候选生成 | 不提交动作；不宣称调拨已执行；不绕过批次校验 | L4/L5 Tool Node |
@@ -147,9 +147,7 @@ xHawk 的长期目标按“认知层、决策层、执行层”演进。三层�
     "no_external_write_without_approval": true
   },
   "available_tools": [
-    "diagnose_l1",
-    "diagnose_l2",
-    "diagnose_l3",
+    "inventory_analyze",
     "diagnose_l4",
     "diagnose_l5",
     "run_simulation",
@@ -172,46 +170,54 @@ xHawk 的长期目标按“认知层、决策层、执行层”演进。三层�
 | `assumptions` | `SimulationRequest.assumptions`，必须是 JSON Object。 |
 | `available_tools` | Dify OpenAPI Tool 白名单。 |
 
-### 3.3 `AgentResultEnvelope`
+### 3.3 `AgentTaskResult`
 
-所有 Agent 的统一结果输出。
+所有专业 Agent 返回给星航者的统一结果输出。星航者 Aggregator 只聚合该结构，不消费散文回答、不重算专业指标。
 
 ```json
 {
+  "task_id": "T1",
+  "agent_id": "inventory",
   "agent_name": "库存通",
   "status": "OK",
   "summary": "水果品类存在库存超储和短保风险，需要下钻 SKU 与批次。",
+  "result": {},
   "evidence": [
     {
-      "source": "diagnose_l2",
-      "metric": "dii",
-      "value": 1099.22,
-      "explanation": "以工具返回为准"
+      "source": "inventory_analyze",
+      "claim": "工具返回显示水果品类存在库存风险。",
+      "refs": ["Tool inventory_analyze.text"],
+      "data": {"row_count": 3}
     }
   ],
+  "missing_evidence": [],
   "risk_events": [],
   "action_recommendations": [],
-  "next_steps": ["DRILL_TO_L3"],
-  "requires_human_approval": false,
-  "handoff_to": "星航者",
-  "guardrail_notes": ["知识库只解释，不覆盖工具事实"],
-  "source_refs": ["Tool diagnose_l2.text", "knowledge_context_text"]
+  "handoff_requests": [
+    {
+      "target_agent": "replenishment",
+      "reason": "需要校验批次效期和调拨可行性",
+      "required_inputs": ["sku_ids", "warehouse_ids", "batch_ids"]
+    }
+  ],
+  "next_steps": ["DRILL_TO_L3"]
 }
 ```
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
+| `task_id` | string | 星航者 TaskPlan 中的任务 ID。 |
+| `agent_id` | string | Agent Registry 中的 Agent ID。 |
 | `agent_name` | string | Agent 名称。 |
-| `status` | enum | `OK / NEED_MORE_INPUT / BLOCKED / ERROR`。 |
+| `status` | enum | `OK / PARTIAL / NEEDS_CLARIFICATION / FAILED / SKIPPED`。 |
 | `summary` | string | Agent 局部结论。 |
+| `result` | object | 专业 Agent 原始结构化结果，例如 `InventoryAnalysisResult`。 |
 | `evidence` | array | 证据项，只能引用工具返回、会话变量或明确上下文。 |
+| `missing_evidence` | array | 缺失证据，必须进入星航者最终回答。 |
 | `risk_events` | array | 映射 `RiskEvent`。 |
 | `action_recommendations` | array | 映射 `ActionRecommendation`。 |
-| `next_steps` | array | 下一步。 |
-| `requires_human_approval` | boolean | 是否需要人工确认。 |
-| `handoff_to` | string | 下游 Agent 或 Workflow 节点。 |
-| `guardrail_notes` | array | 无法判断项、事实边界、审批边界。 |
-| `source_refs` | array | 工具、知识库、会话变量引用。 |
+| `handoff_requests` | array | 下游转交请求，目标必须在 Agent Registry 中存在。 |
+| `next_steps` | array | 专业 Agent 建议的下一步。 |
 
 ## 4. 各 Agent 详细规格
 
@@ -241,8 +247,8 @@ xHawk 的长期目标按“认知层、决策层、执行层”演进。三层�
       "task_id": "T1",
       "assigned_agent": "库存通",
       "objective": "识别当前库存异常和风险 SKU",
-      "required_tools": ["diagnose_l1", "diagnose_l2", "diagnose_l3"],
-      "expected_output": "InventoryDiagnosisInsight"
+      "required_tools": ["inventory_analyze"],
+      "expected_output": "InventoryAnalysisResult"
     },
     {
       "task_id": "T2",
@@ -304,7 +310,7 @@ xHawk 的长期目标按“认知层、决策层、执行层”演进。三层�
   "evidence_chain": [
     {
       "agent": "库存通",
-      "source": "diagnose_l1",
+      "source": "inventory_analyze",
       "claim": "全局状态为 StructuralImbalance",
       "evidence_refs": ["risk_events[0]", "top_categories[0]"]
     }
@@ -321,12 +327,12 @@ xHawk 的长期目标按“认知层、决策层、执行层”演进。三层�
 |---|---|
 | 定位 | L1-L3 库存诊断 Agent。 |
 | 核心问题 | “库存异常在哪里？严重程度是什么？需要下钻到哪一层？” |
-| 输入 | `WarehouseScopeRequest`、`L2Request`、`L3Request`、Context Pack。 |
-| 输出 | `InventoryDiagnosisInsight`，并复用 `L1DiagnosisResponse` / `L2DiagnosisResponse` / `L3DiagnosisResponse`。 |
-| 可调用工具 | `diagnose_l1`、`diagnose_l2`、`diagnose_l3`；后续可接 `method_inventory`、`method_turnover`。 |
+| 输入 | `InventoryAnalysisTask`、用户原始问题、Context Pack、可选结构化范围。 |
+| 输出 | `InventoryAnalysisResult`，包含 `plan`、`report` 和可选 `diagnosis_result`；后端内部复用 `L1DiagnosisResponse` / `L2DiagnosisResponse` / `L3DiagnosisResponse`。 |
+| 可调用工具 | `inventory_analyze`。Dify 层不再拆 `diagnose_l1/l2/l3`。 |
 | 可用知识 | DII、超储、长尾、核心 SKU 缺货等指标解释。 |
 | 非职责 | 不判断批次效期；不生成最终调拨方案；不提交动作。 |
-| MVP 实现 | FastAPI L1/L2/L3 Tool Node。 |
+| MVP 实现 | FastAPI `inventory_analyze` 统一入口。 |
 
 #### `InventoryDiagnosisInsight`
 
@@ -408,7 +414,7 @@ xHawk 的长期目标按“认知层、决策层、执行层”演进。三层�
   "claims": [
     {
       "claim": "当前工具返回显示 SKU 生命周期为 Decline，可作为滞销风险解释线索。",
-      "source": "Tool diagnose_l3.text"
+      "source": "Tool inventory_analyze.text"
     }
   ],
   "missing_evidence": [
@@ -428,7 +434,7 @@ xHawk 的长期目标按“认知层、决策层、执行层”演进。三层�
 | 核心问题 | “采购侧是否需要停采、减采或调整参数？” |
 | 输入 | L3 风险、在途 PO 字段、ActionRecommendation 候选。 |
 | 输出 | `ProcurementActionProposal`。 |
-| 可调用工具 | MVP 复用 `diagnose_l3` 中的 `action_recommendations`；未来接 `method_po_in_transit`、`method_po_adjustable`。 |
+| 可调用工具 | MVP 复用 `inventory_analyze` 诊断结果中的 `action_recommendations`；未来接 `method_po_in_transit`、`method_po_adjustable`。 |
 | 可用知识 | PO、停采、减采、采购参数动作解释。 |
 | 非职责 | 不直接修改 PO；不绕过审批；不宣称采购动作已执行。 |
 | MVP 实现 | 文档定义 + L3 动作建议解释。 |
@@ -573,7 +579,7 @@ Start
 在 MVP 中：
 
 - Tool Router + LLM Reason Card 共同承担星航者的一部分能力。
-- L1-L3 Tool Node 承担库存通。
+- 库存通 Dify Agent 节点承担库存通，节点内部唯一事实工具为 `inventory_analyze`。
 - L4-L5 Tool Node 承担补给通。
 - ACTION_CONFIRM + submit_actions 承担知行者。
 - 远见者、采购通先作为 Reason Card 的解释维度和未来扩展位。
@@ -589,7 +595,7 @@ Start
 -> Knowledge Retrieval
 -> 星航者：理解目标、任务规划、Agent 分派
 -> 认知层 Agent
-   -> 库存通：L1-L3 库存诊断、销售速率/安全库存解释
+   -> 库存通：库存事实查询、分布、对比、趋势、根因分析和 L1-L3 内部诊断
    -> 远见者：统计预测、需求趋势、生命周期、外部因子缺口识别
 -> 决策层 Agent
    -> 采购通：PO/采购动作空间
@@ -606,7 +612,7 @@ Start
 
 | 上游 | 下游 | handoff 条件 | Payload |
 |---|---|---|---|
-| 星航者 | 库存通 | 需要 L1-L3 诊断 | `AgentTaskEnvelope.context_pack` |
+| 星航者 | 库存通 | 需要库存事实查询、分布、对比、趋势、根因分析或 L1-L3 诊断 | `InventoryAnalysisTask` / `AgentTaskEnvelope.context_pack` |
 | 库存通 | 补给通 | `next_steps` 包含 L4/L5 或短保/调拨风险 | `risk_events`、`action_recommendations`、`sku_ids` |
 | 库存通 | 远见者 | 需要解释预测/生命周期原因 | SKU、生命周期、风险事件 |
 | 库存通 | 采购通 | 存在 PO/在途/停采/减采建议 | L3 风险、采购动作候选 |
@@ -627,9 +633,8 @@ Start
 | 能力 | 当前 API / 节点 | 对应 Agent |
 |---|---|---|
 | 最新快照 | `GET /api/v1/snapshot/latest` | 星航者 / 库存通 |
-| 全局诊断 | `POST /api/v1/diagnosis/l1` | 库存通 |
-| 品类诊断 | `POST /api/v1/diagnosis/l2` | 库存通 |
-| SKU 诊断 | `POST /api/v1/diagnosis/l3` | 库存通 / 采购通 |
+| 库存统一分析 | `POST /api/v1/agent/inventory/analyze` | 库存通 |
+| 全局/品类/SKU 诊断 | 库存通后端内部 L1/L2/L3 技能 | 库存通 |
 | 调拨方案 | `POST /api/v1/diagnosis/l4` | 补给通 |
 | 批次效期 | `POST /api/v1/diagnosis/l5` | 补给通 |
 | 仿真对比 | `POST /api/v1/simulation/run` | 星航者 / 远见者 / 补给通 |

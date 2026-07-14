@@ -1,0 +1,171 @@
+version: 1
+agents:
+  - id: starship
+    name: 星航者
+    dify_node: 星航者 Planning/Aggregator
+    layer: orchestration
+    status: active
+    responsibilities:
+      - 意图识别
+      - 任务拆解
+      - Agent 路由
+      - 证据聚合
+      - 字段规则解释
+    non_responsibilities:
+      - 直接计算库存指标
+      - 覆盖专业 Agent 事实
+      - 直接提交执行动作
+    intent_patterns:
+      - 解释字段
+      - 解释规则
+      - 方案排序
+      - 仿真对比
+    tool_whitelist:
+      - semantic_query
+      - run_simulation
+    input_contract: PlanningOutput
+    output_contract: AggregationOutput
+    handoff_rules:
+      - condition: 需要库存事实、分布、对比、趋势或 L1-L3 诊断
+        target_agent: inventory
+      - condition: 需要动作提交
+        target_agent: execution
+
+  - id: inventory
+    name: 库存通
+    dify_node: 库存通 Inventory Agent
+    layer: cognitive
+    status: active
+    responsibilities:
+      - 库存事实查询
+      - 库存分布分析
+      - 库存对比分析
+      - 库存趋势证据判断
+      - L1-L3 内部诊断下钻
+    non_responsibilities:
+      - L4/L5 批次和调拨可行性
+      - 采购变更
+      - 动作提交
+    intent_patterns:
+      - 库存异常
+      - 库存分布
+      - 品类风险
+      - SKU 风险
+      - 在途库存
+      - 根因分析
+    tool_whitelist:
+      - inventory_analyze
+    input_contract: InventoryAnalysisTask
+    output_contract: InventoryAnalysisResult
+    handoff_rules:
+      - condition: 需要调拨、批次效期、FEFO
+        target_agent: replenishment
+      - condition: 需要采购调整、PO 变更
+        target_agent: procurement
+      - condition: 需要提交或执行动作
+        target_agent: execution
+
+  - id: forecast
+    name: 远见者
+    dify_node: 远见者 Forecast Agent
+    layer: cognitive
+    status: handoff_only
+    responsibilities:
+      - 需求趋势解释
+      - 预测偏差分析
+      - 生命周期解释
+    non_responsibilities:
+      - 生成当前库存事实
+      - 替代库存通诊断
+    intent_patterns:
+      - 需求预测
+      - 生命周期
+      - 趋势解释
+    tool_whitelist:
+      - semantic_query
+      - forecast_demand
+      - method_statistical_forecast
+      - method_forecast_bias
+      - method_lifecycle
+    input_contract: ForecastTask
+    output_contract: ForecastInsight
+    handoff_rules:
+      - condition: 需要当前库存事实
+        target_agent: inventory
+
+  - id: procurement
+    name: 采购通
+    dify_node: 采购通 Procurement Agent
+    layer: decision
+    status: handoff_only
+    responsibilities:
+      - PO 在途解释
+      - 停采减采建议
+      - 采购参数调整建议
+    non_responsibilities:
+      - 直接修改采购订单
+      - 绕过审批
+    intent_patterns:
+      - PO
+      - 在途
+      - 停采
+      - 减采
+      - 采购调整
+    tool_whitelist:
+      - method_po_in_transit
+      - method_po_adjustable
+    input_contract: ProcurementTask
+    output_contract: ProcurementActionProposal
+    handoff_rules:
+      - condition: 需要动作提交
+        target_agent: execution
+
+  - id: replenishment
+    name: 补给通
+    dify_node: 补给通 Replenishment Agent
+    layer: decision
+    status: handoff_only
+    responsibilities:
+      - 调拨可行性
+      - 仓间平衡
+      - 批次效期
+      - FEFO 校验
+    non_responsibilities:
+      - 提交执行动作
+      - 声称 WMS 已执行
+    intent_patterns:
+      - 调拨
+      - 批次
+      - 临期
+      - FEFO
+    tool_whitelist:
+      - diagnose_l4
+      - diagnose_l5
+    input_contract: ReplenishmentTask
+    output_contract: ReplenishmentFeasibilityResult
+    handoff_rules:
+      - condition: 需要动作提交
+        target_agent: execution
+
+  - id: execution
+    name: 知行者
+    dify_node: 知行者 Execution Agent
+    layer: execution
+    status: handoff_only
+    responsibilities:
+      - 人工确认
+      - 动作提交
+      - 回执解释
+    non_responsibilities:
+      - 绕过审批
+      - 声称 ERP/WMS/TMS 已完成执行
+    intent_patterns:
+      - 确认提交
+      - 审批
+      - 执行动作
+    tool_whitelist:
+      - submit_actions
+    input_contract: SubmitActionRequest
+    output_contract: SubmitActionResponse
+    handoff_rules: []
+

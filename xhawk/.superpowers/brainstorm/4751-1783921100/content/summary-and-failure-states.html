@@ -1,0 +1,69 @@
+<h2>设计三：回答摘要与异常状态</h2>
+<p class="subtitle">业务回答保持简洁；完整技术细节只在追踪台中展开</p>
+
+<div class="split">
+  <div class="mockup">
+    <div class="mockup-header">Dify 最终回答中的过程摘要</div>
+    <div class="mockup-body">
+      <h3>结论</h3>
+      <p>水果品类库存主要集中在 SH001，水蜜桃 SKU 的库存金额与周转风险最高。建议先核对未来 14 天促销计划，再评估跨仓调拨。</p>
+
+      <div style="border-top:1px solid #cbd5e1;margin-top:18px;padding-top:14px;">
+        <div class="label">本次分析过程</div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;">
+          <div style="padding:10px;background:#f8fafc;"><small>识别意图</small><br><strong>库存结构性失衡分析</strong></div>
+          <div style="padding:10px;background:#f8fafc;"><small>执行状态</small><br><strong style="color:#a16207;">部分完成</strong></div>
+          <div style="padding:10px;background:#f8fafc;"><small>参与 Agent</small><br><strong>星航者、库存通</strong></div>
+          <div style="padding:10px;background:#f8fafc;"><small>调用能力</small><br><strong>inventory_analyze、图谱语义查询</strong></div>
+        </div>
+        <p><strong>关键证据：</strong>读取 6 个 SKU、2 个仓库，命中规则 INV-CATEGORY-003。</p>
+        <p><strong>证据缺口：</strong>缺少未来 14 天促销计划。</p>
+        <button class="mock-button" style="width:auto;">查看运行详情　↗</button>
+        <p><small>Trace ID：tr_01J...　总耗时：3.49 s</small></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">追踪台运行状态</div>
+    <div class="mockup-body">
+      <div style="display:grid;gap:10px;">
+        <div style="padding:13px;border-left:5px solid #16a34a;background:#f0fdf4;">
+          <strong>COMPLETED · 完成</strong>
+          <p style="margin-bottom:0;">必需阶段全部成功，最终回答和证据链完整。</p>
+        </div>
+        <div style="padding:13px;border-left:5px solid #d97706;background:#fffbeb;">
+          <strong>PARTIAL · 部分完成</strong>
+          <p style="margin-bottom:0;">得到可用结论，但存在 Agent 失败、工具降级或明确的证据缺口。</p>
+        </div>
+        <div style="padding:13px;border-left:5px solid #dc2626;background:#fef2f2;">
+          <strong>FAILED · 失败</strong>
+          <p style="margin-bottom:0;">关键阶段失败，未生成可信业务结论；保留失败前的全部事件。</p>
+        </div>
+        <div style="padding:13px;border-left:5px solid #64748b;background:#f8fafc;">
+          <strong>TRACE_INCOMPLETE · 轨迹不完整</strong>
+          <p style="margin-bottom:0;">业务流程可能成功，但部分 Trace 事件写入失败或缺少完成标记。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:18px;">
+  <div class="label">异常处理边界</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;">
+    <div style="padding:13px;border:1px solid #cbd5e1;background:#fff;"><strong>Trace 写入失败</strong><p>不阻断业务请求；本地日志告警，运行标记为轨迹不完整。</p></div>
+    <div style="padding:13px;border:1px solid #cbd5e1;background:#fff;"><strong>工具或图查询失败</strong><p>记录参数摘要、错误类型、可展示消息和堆栈；敏感值先脱敏。</p></div>
+    <div style="padding:13px;border:1px solid #cbd5e1;background:#fff;"><strong>超大结果</strong><p>列表只存摘要和前 N 行；完整结果按配置截断，记录原始行数与截断标记。</p></div>
+    <div style="padding:13px;border:1px solid #cbd5e1;background:#fff;"><strong>运行未正常结束</strong><p>超过超时阈值仍无完成事件时，由清理任务标记 FAILED 或 TRACE_INCOMPLETE。</p></div>
+  </div>
+</div>
+
+<div class="section" style="padding:14px;border-left:4px solid #0f766e;background:#f0fdfa;">
+  <strong>第一版默认策略：</strong>完成后回放、不做实时推送；Trace 数据保留 30 天并可配置；密钥、Token、密码、连接串永不落库；开发人员可以查看脱敏后的 Prompt 输入、nGQL、工具参数、结果预览和错误堆栈。
+</div>
+
+<div class="option" data-choice="summary-failure-approved" onclick="toggleSelect(this)">
+  <div class="letter">✓</div>
+  <div class="content"><h3>回答摘要与异常状态符合预期</h3><p>确认后进入测试、分期与最终设计确认。</p></div>
+</div>

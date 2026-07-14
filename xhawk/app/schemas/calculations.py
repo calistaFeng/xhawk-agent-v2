@@ -48,6 +48,26 @@ class CalcSellThroughProbabilityRequest(BaseModel):
     remaining_days: int | None = None
 
 
+class CalcNearExpiryAmountRequest(BaseModel):
+    """近效期金额计算请求。"""
+
+    category_id: str | None = None
+    warehouse_id: str | None = None
+
+
+class CalcDeadStockAmountRequest(BaseModel):
+    """呆滞库存金额计算请求。"""
+
+    category_id: str | None = None
+    warehouse_id: str | None = None
+
+
+class CalcAbcBreakdownRequest(BaseModel):
+    """ABC 分类占比计算请求。"""
+
+    category_id: str | None = None
+
+
 class CalcResponse(BaseModel):
     """统一计算响应，包含结果、用到的规则和证据说明。"""
     calculation: str

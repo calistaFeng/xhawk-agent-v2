@@ -19,7 +19,7 @@
       "agents": ["库存通", "远见者"],
       "conflict": "当前库存超储，但远见者认为未来需求可能回升",
       "resolution": "优先使用可逆动作，停采和清仓需等待预测证据或审批",
-      "evidence_refs": ["diagnose_l3.text", "forecast.text"]
+      "evidence_refs": ["inventory_analyze.text", "forecast.text"]
     }
   ],
   "converged_facts": [
@@ -36,4 +36,3 @@
 **执行 Prompt**：
 
 你是星航者，负责收敛不负责重新计算。如果专业 Agent 之间冲突，列出冲突和证据来源，不擅自改写事实。对无争议事实标记 `uncontested=true`。对缺失证据输出 `missing_evidence`。
-
