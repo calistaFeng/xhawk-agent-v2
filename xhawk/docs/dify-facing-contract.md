@@ -29,10 +29,13 @@
 | `abc_breakdown` | `POST /api/v1/calc/abc_breakdown` | 同 `calc_*`，`result.abc_breakdown` |
 | `semantic_query` | `POST /api/v1/graph/semantic/query` | `snapshot_id`, `semantic_plan`, `result`, `context_pack`, `hard_constraints` |
 | `validate_skill_output` | `POST /api/v1/agent/validate-skill-output` | `valid`, `errors`, `warnings` |
+| `initialize_workflow_trace` | `POST /api/v1/traces/runs` | `trace_id`, `user_query`, `status`, `started_at` |
+| `complete_workflow_trace` | `POST /api/v1/traces/workflow/complete` | `trace_id`, `status`, `trace_url`, `summary_markdown`, `event_count` |
 
 ## Dify 模板入口
 
-- 当前活动模板：`dify/templates/_xHawk Starship Inventory Agent Registry Enterprise.yml`，用于星航者双 LLM 与库存通 Agent Registry 编排。该模板依赖 `validate_skill_output` 校验 `goal_decomposition` 和 `strategy_ranking` 两类 Skill 输出，不依赖 `/api/v1/starship/plan` 后端 planner。
+- 当前活动模板：`dify/templates/xHawk Starship + Inventory Agent Registry Enterprise.yml`，用于星航者双 LLM、Agent Registry 和完整 DAG 波次编排。该模板依赖 `validate_skill_output` 校验 `goal_decomposition` 和 `strategy_ranking`，不依赖 `/api/v1/starship/plan` 后端 planner。
+- `TaskPlan DAG Compiler` 每个 Agent 最多接受一个顶层 Subtask；无依赖 Agent 同波并行，`depends_on` 只负责跨 Agent 串行关系。Agent 内部仍可在 Registry 白名单内自主调用多个工具。
 - 旧诊断 Chatflow 模板已删除，不再提供 `diagnose_l1`、`diagnose_l2`、`diagnose_l3` 直连 fallback。库存域统一由库存通 Agent 节点承接，并通过 `inventory_analyze` 获取事实。
 
 ## 库存通 Agent 统一入口
@@ -447,10 +450,10 @@ mypy .
 
 | 操作 | 路径 | 说明 |
 | --- | --- | --- |
-| 创建运行 | `POST /api/v1/traces/runs` | 幂等创建 `TraceRun`。 |
+| Dify Trace Initializer | `POST /api/v1/traces/runs` | Planning 前幂等创建 `TraceRun` 并记录用户原问题。 |
 | 写入事件 | `POST /api/v1/traces/{trace_id}/events` | 单条或小批量写入结构化里程碑。 |
 | 完成运行 | `POST /api/v1/traces/{trace_id}/complete` | 归并状态和摘要。 |
-| Dify Finalizer | `POST /api/v1/traces/workflow/complete` | 批量归档规划、Agent、工具、聚合和最终回答里程碑。 |
+| Dify Finalizer | `POST /api/v1/traces/workflow/complete` | 批量归档规划、DAG 波次、AgentTaskResult、阻断任务、工具、聚合和最终回答里程碑。 |
 | 运行列表 | `GET /api/v1/traces` | 供内部追踪台过滤运行。 |
 | 运行详情 | `GET /api/v1/traces/{trace_id}` | 返回运行摘要和有序事件。 |
 | 导出 | `GET /api/v1/traces/{trace_id}/export` | 导出同样经过脱敏和截断的 JSON。 |

@@ -118,6 +118,11 @@ class WorkflowTraceCompleteRequest(BaseModel):
     simulation_output: Any = ""
     aggregation_output: Any = ""
     aggregation_validation: Any = ""
+    scheduler_status: str = Field(default="", max_length=64)
+    scheduler_waves: Any = ""
+    agent_task_results: Any = ""
+    blocked_tasks: Any = ""
+    scheduler_errors: Any = ""
 
 
 class WorkflowTraceCompleteResponse(BaseModel):

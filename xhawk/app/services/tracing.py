@@ -182,6 +182,10 @@ class TraceService:
         planning_validation = self._parse_jsonish(payload.planning_validation)
         aggregation = self._parse_jsonish(payload.aggregation_output)
         aggregation_validation = self._parse_jsonish(payload.aggregation_validation)
+        scheduler_waves = self._parse_jsonish_value(payload.scheduler_waves)
+        agent_task_results = self._parse_jsonish_value(payload.agent_task_results)
+        blocked_tasks = self._parse_jsonish_value(payload.blocked_tasks)
+        scheduler_errors = self._parse_jsonish_value(payload.scheduler_errors)
         await self.create_run(
             TraceRunCreate(
                 trace_id=payload.trace_id,
@@ -223,6 +227,23 @@ class TraceService:
                     status=self._validation_status(planning_validation),
                 )
             )
+        if payload.scheduler_status or scheduler_waves or blocked_tasks or scheduler_errors:
+            scheduler_output = {
+                "status": payload.scheduler_status,
+                "waves": scheduler_waves,
+                "blocked_tasks": blocked_tasks,
+                "errors": scheduler_errors,
+            }
+            events.append(
+                self._workflow_event(
+                    "dify:dag-scheduler",
+                    TraceStage.PLAN,
+                    "DAG_SCHEDULED",
+                    "Starship DAG Scheduler",
+                    output=scheduler_output,
+                    status=self._scheduler_status(payload.scheduler_status, scheduler_errors),
+                )
+            )
         agent_outputs = [
             ("inventory", "库存通", "inventory_analyze", payload.inventory_output),
             ("forecast", "远见者", "forecast_analysis", payload.forecast_output),
@@ -234,25 +255,50 @@ class TraceService:
         active_agents: list[str] = []
         tools: list[str] = []
         missing_evidence: list[Any] = []
-        for key, agent_name, tool_name, raw_output in agent_outputs:
-            output = self._parse_jsonish(raw_output)
-            if not output:
-                continue
-            active_agents.append(agent_name)
-            tools.append(tool_name)
-            missing = self._collect_missing_evidence(output)
-            missing_evidence.extend(missing)
-            events.append(
-                self._workflow_event(
-                    f"dify:agent:{key}",
-                    TraceStage.AGENT,
-                    "AGENT_COMPLETED",
-                    agent_name,
-                    output=output,
-                    status=TraceEventStatus.WARNING if missing else TraceEventStatus.SUCCESS,
-                    attributes={"tool": tool_name},
+        if isinstance(agent_task_results, list):
+            for index, task_result in enumerate(agent_task_results):
+                if not isinstance(task_result, dict):
+                    continue
+                task_id = str(task_result.get("task_id") or index)
+                agent_name = str(task_result.get("agent") or "unknown")
+                result_status = str(task_result.get("status") or "SUCCESS").upper()
+                tools_used = [str(item) for item in task_result.get("tools_used", []) if item]
+                if result_status not in {"BLOCKED", "SKIPPED"}:
+                    active_agents.append(agent_name)
+                tools.extend(tools_used)
+                missing = self._collect_missing_evidence(task_result)
+                missing_evidence.extend(missing)
+                events.append(
+                    self._workflow_event(
+                        f"dify:agent-task:{task_id}",
+                        TraceStage.AGENT,
+                        f"AGENT_{result_status}",
+                        agent_name,
+                        output=task_result,
+                        status=self._agent_task_status(result_status),
+                        attributes={"task_id": task_id, "tools_used": tools_used},
+                    )
                 )
-            )
+        else:
+            for key, agent_name, tool_name, raw_output in agent_outputs:
+                output = self._parse_jsonish(raw_output)
+                if not output:
+                    continue
+                active_agents.append(agent_name)
+                tools.append(tool_name)
+                missing = self._collect_missing_evidence(output)
+                missing_evidence.extend(missing)
+                events.append(
+                    self._workflow_event(
+                        f"dify:agent:{key}",
+                        TraceStage.AGENT,
+                        "AGENT_COMPLETED",
+                        agent_name,
+                        output=output,
+                        status=TraceEventStatus.WARNING if missing else TraceEventStatus.SUCCESS,
+                        attributes={"tool": tool_name},
+                    )
+                )
         if aggregation:
             events.append(
                 self._workflow_event(
@@ -287,10 +333,14 @@ class TraceService:
         await self.add_events(payload.trace_id, events)
         evidence = self._aggregation_evidence(aggregation)
         summary = {
-            "agents": active_agents,
-            "tools": tools,
+            "agents": self._deduplicate(active_agents),
+            "tools": self._deduplicate(tools),
             "key_evidence": evidence,
             "missing_evidence": self._deduplicate(missing_evidence),
+            "scheduler_status": payload.scheduler_status,
+            "scheduler_waves": scheduler_waves,
+            "blocked_tasks": blocked_tasks,
+            "scheduler_errors": scheduler_errors,
         }
         intent_name = str(intent.get("primary_intent") or intent.get("intent_level") or "") or None
         run = await self.complete_run(
@@ -355,6 +405,17 @@ class TraceService:
         return {}
 
     @staticmethod
+    def _parse_jsonish_value(value: Any) -> Any:
+        if isinstance(value, str):
+            if not value.strip():
+                return None
+            try:
+                return json.loads(value)
+            except json.JSONDecodeError:
+                return value
+        return value
+
+    @staticmethod
     def _workflow_event(
         client_event_id: str,
         stage: TraceStage,
@@ -383,6 +444,23 @@ class TraceService:
         if output.get("valid") is False or output.get("errors"):
             return TraceEventStatus.ERROR
         if output.get("warnings"):
+            return TraceEventStatus.WARNING
+        return TraceEventStatus.SUCCESS
+
+    @staticmethod
+    def _scheduler_status(status: str, errors: Any) -> TraceEventStatus:
+        normalized = status.upper()
+        if normalized in {"FAILED", "INVALID_PLAN", "DEADLOCK"} or errors:
+            return TraceEventStatus.ERROR
+        if normalized == "PARTIAL":
+            return TraceEventStatus.WARNING
+        return TraceEventStatus.SUCCESS
+
+    @staticmethod
+    def _agent_task_status(status: str) -> TraceEventStatus:
+        if status == "FAILED":
+            return TraceEventStatus.ERROR
+        if status in {"PARTIAL", "BLOCKED", "SKIPPED"}:
             return TraceEventStatus.WARNING
         return TraceEventStatus.SUCCESS
 

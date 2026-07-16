@@ -291,23 +291,53 @@ def test_workflow_finalizer_builds_dify_milestones_and_summary() -> None:
                     }
                 },
                 aggregation_validation={"valid": True, "errors": [], "warnings": []},
+                scheduler_status="COMPLETED",
+                scheduler_waves=[
+                    {
+                        "wave": 0,
+                        "task_ids": ["T1", "T2"],
+                        "agents": ["库存通", "补给通"],
+                    }
+                ],
+                agent_task_results=[
+                    {
+                        "task_id": "T1",
+                        "agent": "库存通",
+                        "status": "SUCCESS",
+                        "tools_used": ["inventory_analyze"],
+                        "missing_evidence": [],
+                    },
+                    {
+                        "task_id": "T2",
+                        "agent": "补给通",
+                        "status": "PARTIAL",
+                        "tools_used": ["diagnose_l4"],
+                        "missing_evidence": ["缺少目标仓批次数据"],
+                    },
+                ],
+                blocked_tasks=[],
+                scheduler_errors=[],
             ),
             trace_ui_base_url="http://127.0.0.1:8010/internal/traces",
         )
         return completed, await service.get_detail("tr_workflow_123")
 
     completed, detail = asyncio.run(run())
-    assert completed.status == TraceRunStatus.COMPLETED
+    assert completed.status == TraceRunStatus.PARTIAL
     assert completed.trace_url.endswith("/tr_workflow_123")
-    assert "参与 Agent：库存通、补给通 L4" in completed.summary_markdown
+    assert "参与 Agent：库存通、补给通" in completed.summary_markdown
     assert detail is not None
     assert [item.event_type for item in detail.events] == [
         "INTENT_RECOGNIZED",
         "PLAN_CREATED",
         "PLAN_VALIDATED",
-        "AGENT_COMPLETED",
-        "AGENT_COMPLETED",
+        "DAG_SCHEDULED",
+        "AGENT_SUCCESS",
+        "AGENT_PARTIAL",
         "AGGREGATION_COMPLETED",
         "AGGREGATION_VALIDATED",
         "ANSWER_GENERATED",
     ]
+    assert detail.run.summary["scheduler_status"] == "COMPLETED"
+    assert detail.run.summary["tools"] == ["inventory_analyze", "diagnose_l4"]
+    assert detail.run.summary["blocked_tasks"] == []

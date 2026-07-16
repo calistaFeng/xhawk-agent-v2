@@ -1,16 +1,18 @@
 # Dify 多智能体 Workflow 技术实现方案
 
-本文档描述 xHawk 从当前 Chatflow MVP 演进到 Dify Workflow 多智能体编排的技术路径。它是技术实现讨论稿，不要求本轮立即修改 Dify DSL 或后端 API。
+本文档描述 xHawk Dify 多智能体正式编排基线。当前实现以 TaskPlan 完整 DAG、拓扑波次和波次内并行为准。
 
 ## 0. 当前落地状态
 
-已新增独立 Dify 模板：`dify/templates/_xHawk Starship Workflow MVP.yml`。
+当前活动模板：`dify/templates/xHawk Starship + Inventory Agent Registry Enterprise.yml`。
 
-这份模板是星航者 Agent 第一版画布入口。旧诊断 Chatflow 模板已删除，不再保留 L1/L2/L3 直连 fallback；库存域任务统一交给库存通 Agent 节点，由节点内部唯一事实工具 `inventory_analyze` 获取事实。新模板采用双 LLM 节点：
+这份模板是星航者正式画布入口。旧诊断 Chatflow 和旧下划线 Enterprise 模板已删除；库存域任务统一交给库存通 Agent 节点，由节点内部唯一事实工具 `inventory_analyze` 获取事实。正式模板采用双 LLM、DAG Compiler 和顺序波次 Iteration：
 
 - `Starship Planning LLM`：读取 `starvoyager-skills.md`，执行 `intent_recognition` 和 `goal_decomposition`，输出 `PlanningOutput` JSON。
 - `Validate Task Plan`：调用 FastAPI `validate_skill_output`，使用 `skill_name=goal_decomposition` 校验规划输出。
+- `TaskPlan DAG Compiler`：校验唯一任务、每 Agent 一个顶层子任务、依赖存在性和循环依赖，生成拓扑波次。
 - `Inventory / Forecast / Procurement / Replenishment` 分支：库存通以 Agent 节点语义承接库存域任务，内部只使用 `inventory_analyze`；其他专业分支继续按白名单调用对应工具。
+- `DAG Wave Iteration`：顺序遍历拓扑波次，同一波次的已选 Agent 通过四个 Gate 并行执行；未被选中的 Agent 不消耗模型调用。
 - `Starship Aggregator LLM`：执行 `conflict_resolution` 和 `strategy_ranking`，收敛专业 Agent 证据。
 - `Validate Aggregation`：调用 FastAPI `validate_skill_output`，使用 `skill_name=strategy_ranking` 校验收敛输出。
 
@@ -305,34 +307,45 @@ SUBMITTED 只表示已提交或已生成提交回执，不代表业务系统执�
 
 ## 5. Workflow 并行与串行关系
 
-### 5.1 三层串行主链路
+### 5.1 TaskPlan 完整 DAG 主链路
 
 ```text
 Trigger / Chat Entry
 -> Parameter Extractor
 -> Classifier
 -> Context Pack Builder
+-> Trace Initializer
 -> Knowledge Retrieval
 -> 星航者 Planning
--> 认知层：Inventory Diagnosis + Forecast Analysis
--> 决策层：Procurement / Replenishment Branches + Aggregation
--> Simulation
+-> TaskPlan DAG Compiler
+-> DAG Wave Iteration
+   -> 当前波次已选 Agent 并行执行
+   -> Wave Join 传播 SUCCESS / PARTIAL / FAILED / BLOCKED
+-> 星航者 Aggregation
 -> Human Input
 -> 执行层：Action Submit + Lifecycle Status Record
 -> Answer
 ```
 
-### 5.2 认知层与决策层分支
+### 5.2 Agent 选择、依赖与域内自治
 
-认知层先回答“发生了什么、为什么、未来可能怎样”；决策层再回答“做什么、优先级如何、约束是什么”。
+四个专业 Agent 在顶层是同级分支。星航者只选择 Agent、定义目标和声明 `depends_on`；没有依赖的已选 Agent 位于同一拓扑波次并行执行，只有显式依赖才形成串行波次。
 
 | 能力层 | 分支 | 输入 | 输出 | 是否必跑 |
 |---|---|---|---|---|
-| 认知层 | 库存通 | Context Pack、仓库/品类/SKU 范围 | `InventoryDiagnosisInsight` | 必跑，除非问题只解释字段。 |
+| 认知层 | 库存通 | Context Pack、仓库/品类/SKU 范围 | `InventoryDiagnosisInsight` | 按 TaskPlan 选择。 |
 | 认知层 | 远见者 | L1-L3 结果、历史销量、生命周期/预测字段、外部因子 | `ForecastInsight` | 可选；缺少预测数据时输出 `missing_evidence`。 |
 | 决策层 | 采购通 | L3 风险、PO/在途字段、采购动作候选 | `ProcurementActionProposal` | 可选，有采购动作候选时运行。 |
 | 决策层 | 补给通 | SKU、仓库、风险事件、候选动作 | `ReplenishmentFeasibilityResult` | 有调拨/批次/短保风险时运行。 |
 | 决策层 | 星航者收敛 | 所有认知层和决策层输出 | `DecisionSynthesis`、`OrchestratedReasonCard` | 需要生成经营建议时必跑。 |
+
+当前阶段每个 Agent 最多一个顶层 Subtask；Subtask 不是一次工具调用。Agent 可以在 Registry `tool_whitelist` 内自主规划、调用多个工具或重复调用工具，并把实际调用记录到 `tools_used`。白名单外能力必须返回 handoff 或 `missing_evidence`。
+
+正式 DSL 由最新 Dify 导出基线规范化生成：
+
+```powershell
+python scripts\build_starship_dag_dsl.py
+```
 
 ### 5.3 聚合规则
 

@@ -18,8 +18,8 @@ class AuditedGraphExecutor(Protocol):
 class GraphReasoningService:
     """图谱推理上下文服务。
 
-    它负责把语义计划生成的只读 nGQL 执行结果组装成结构化关系路径。计算、规则判定仍留在
-    MethodProvider / RuleResolver / L1-L3 诊断服务中完成。
+    它负责把语义计划生成的只读 nGQL 执行结果组装成结构化关系路径。
+    计算、规则判定仍留在MethodProvider / RuleResolver / L1-L3 诊断服务中完成。
     """
 
     def __init__(self, *, query_builder: GraphQueryBuilder, graph_executor: AuditedGraphExecutor | None = None) -> None:

@@ -14,6 +14,11 @@ def test_openapi_exposes_workflow_finalizer_and_trace_id_inputs() -> None:
     paths = document["paths"]
     schemas = document["components"]["schemas"]
 
+    initializer = paths["/api/v1/traces/runs"]["post"]
+    assert initializer["operationId"] == "initialize_workflow_trace"
+    assert initializer["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/TraceRunCreate"
+    }
     finalizer = paths["/api/v1/traces/workflow/complete"]["post"]
     assert finalizer["operationId"] == "complete_workflow_trace"
     assert finalizer["requestBody"]["content"]["application/json"]["schema"] == {
@@ -25,6 +30,13 @@ def test_openapi_exposes_workflow_finalizer_and_trace_id_inputs() -> None:
         "inventory_output",
         "aggregation_output",
         "aggregation_validation",
+    }.issubset(schemas["WorkflowTraceCompleteRequest"]["properties"])
+    assert {
+        "scheduler_status",
+        "scheduler_waves",
+        "agent_task_results",
+        "blocked_tasks",
+        "scheduler_errors",
     }.issubset(schemas["WorkflowTraceCompleteRequest"]["properties"])
     for schema_name in (
         "ValidateSkillOutputRequest",

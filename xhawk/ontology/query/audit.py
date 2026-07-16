@@ -8,8 +8,9 @@ from .models import GraphQueryAuditResult
 class NqlAuditGuard:
     """NebulaGraph 只读审计器。
 
-    它只允许后端模板生成的 GO / LOOKUP / FETCH 查询通过，并阻断写入、DDL、USE 切库、
-    多语句拼接等危险形态。GraphQueryBuilder 生成的语句也必须经过这里再执行。
+    它只允许后端模板生成的 GO / LOOKUP / FETCH 查询通过，
+    并阻断写入、DDL、USE 切库、多语句拼接等危险形态。
+    GraphQueryBuilder 生成的语句也必须经过这里再执行。
     """
 
     ALLOWED_START = {"GO", "LOOKUP", "FETCH"}

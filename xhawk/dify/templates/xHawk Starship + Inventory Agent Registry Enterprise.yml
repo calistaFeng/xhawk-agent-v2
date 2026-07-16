@@ -1,0 +1,3702 @@
+app:
+  description: xHawk 星航者 + 库存通企业级最小闭环。星航者按 Agent Registry 规划和校验，库存通以 Agent 节点语义调用 inventory_analyze。
+  icon: 🤖
+  icon_background: '#E8F5E9'
+  icon_type: emoji
+  mode: advanced-chat
+  name: xHawk Starship + Inventory Agent Registry Enterprise
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/deepseek:0.0.17@f7a5c1d222d17ee419b17a80d6e4923838fe93788dc724a3af73fbc6990b3a32
+    version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.1@0924de1d15a8a35b0cc64ff396c68d5edddcfbc495a1e52ea57e8648434eff4b
+    version: null
+kind: app
+version: 0.6.0
+workflow:
+  conversation_variables:
+  - description: 当前轮结构化上下文包文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d001
+    name: context_pack_text
+    selector:
+    - conversation
+    - context_pack_text
+    value: ''
+    value_type: string
+  - description: 星航者规划输出文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d002
+    name: task_plan_text
+    selector:
+    - conversation
+    - task_plan_text
+    value: ''
+    value_type: string
+  - description: 星航者规划校验是否通过
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d003
+    name: task_plan_valid
+    selector:
+    - conversation
+    - task_plan_valid
+    value: false
+    value_type: boolean
+  - description: 星航者规划校验错误文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d004
+    name: task_plan_errors_text
+    selector:
+    - conversation
+    - task_plan_errors_text
+    value: ''
+    value_type: string
+  - description: 库存通分支结果文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d005
+    name: agent_inventory_result_text
+    selector:
+    - conversation
+    - agent_inventory_result_text
+    value: ''
+    value_type: string
+  - description: 远见者分支结果文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d006
+    name: agent_forecast_result_text
+    selector:
+    - conversation
+    - agent_forecast_result_text
+    value: ''
+    value_type: string
+  - description: 采购通分支结果文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d007
+    name: agent_procurement_result_text
+    selector:
+    - conversation
+    - agent_procurement_result_text
+    value: ''
+    value_type: string
+  - description: 补给通分支结果文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d008
+    name: agent_replenishment_result_text
+    selector:
+    - conversation
+    - agent_replenishment_result_text
+    value: ''
+    value_type: string
+  - description: 星航者收敛结果文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d009
+    name: agent_orchestrator_result_text
+    selector:
+    - conversation
+    - agent_orchestrator_result_text
+    value: ''
+    value_type: string
+  - description: 星航者收敛校验是否通过
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d010
+    name: aggregation_valid
+    selector:
+    - conversation
+    - aggregation_valid
+    value: false
+    value_type: boolean
+  - description: 星航者收敛校验错误文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d011
+    name: aggregation_errors_text
+    selector:
+    - conversation
+    - aggregation_errors_text
+    value: ''
+    value_type: string
+  - description: 知识库检索上下文
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d012
+    name: knowledge_context_text
+    selector:
+    - conversation
+    - knowledge_context_text
+    value: ''
+    value_type: string
+  - description: 当前工具结果文本
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d013
+    name: current_tool_result_text
+    selector:
+    - conversation
+    - current_tool_result_text
+    value: ''
+    value_type: string
+  - description: 最近一次诊断快照
+    id: 2e645a9d-0c59-43fe-bc56-9db9b7e9d014
+    name: last_snapshot_id
+    selector:
+    - conversation
+    - last_snapshot_id
+    value: ''
+    value_type: string
+  - description: 星航者 DAG 调度变量：dag_scheduler_state_text
+    id: dag-dag_scheduler_state_text
+    name: dag_scheduler_state_text
+    selector:
+    - conversation
+    - dag_scheduler_state_text
+    value: ''
+    value_type: string
+  - description: 星航者 DAG 调度变量：dag_scheduler_status
+    id: dag-dag_scheduler_status
+    name: dag_scheduler_status
+    selector:
+    - conversation
+    - dag_scheduler_status
+    value: ''
+    value_type: string
+  - description: 星航者 DAG 调度变量：dag_scheduler_waves_text
+    id: dag-dag_scheduler_waves_text
+    name: dag_scheduler_waves_text
+    selector:
+    - conversation
+    - dag_scheduler_waves_text
+    value: ''
+    value_type: string
+  - description: 星航者 DAG 调度变量：agent_task_results_text
+    id: dag-agent_task_results_text
+    name: agent_task_results_text
+    selector:
+    - conversation
+    - agent_task_results_text
+    value: ''
+    value_type: string
+  - description: 星航者 DAG 调度变量：dag_blocked_tasks_text
+    id: dag-dag_blocked_tasks_text
+    name: dag_blocked_tasks_text
+    selector:
+    - conversation
+    - dag_blocked_tasks_text
+    value: ''
+    value_type: string
+  - description: 星航者 DAG 调度变量：dag_scheduler_errors_text
+    id: dag-dag_scheduler_errors_text
+    name: dag_scheduler_errors_text
+    selector:
+    - conversation
+    - dag_scheduler_errors_text
+    value: ''
+    value_type: string
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .JPG
+      - .JPEG
+      - .PNG
+      - .GIF
+      - .WEBP
+      - .SVG
+      allowed_file_types:
+      - image
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 20
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        single_chunk_attachment_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: 你好，我是xhawk智能管理中枢
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: parameter-extractor
+      id: starship_start-source-starship_extract_params-target
+      selected: false
+      source: starship_start
+      sourceHandle: source
+      target: starship_extract_params
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: parameter-extractor
+        targetType: code
+      id: starship_extract_params-source-starship_context_pack_builder-target
+      selected: false
+      source: starship_extract_params
+      sourceHandle: source
+      target: starship_context_pack_builder
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: code
+      id: starship_knowledge_retrieval-source-starship_knowledge_formatter-target
+      selected: false
+      source: starship_knowledge_retrieval
+      sourceHandle: source
+      target: starship_knowledge_formatter
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: assigner
+      id: starship_knowledge_formatter-source-starship_assign_context-target
+      selected: false
+      source: starship_knowledge_formatter
+      sourceHandle: source
+      target: starship_assign_context
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: assigner
+        targetType: llm
+      id: starship_assign_context-source-starship_planning_llm-target
+      selected: false
+      source: starship_assign_context
+      sourceHandle: source
+      target: starship_planning_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: tool
+      id: starship_planning_llm-source-1784000657039-target
+      selected: false
+      source: starship_planning_llm
+      sourceHandle: source
+      target: '1784000657039'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: code
+      id: 1784000657039-source-starship_task_plan_parser-target
+      selected: false
+      source: '1784000657039'
+      sourceHandle: source
+      target: starship_task_plan_parser
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: tool
+      id: starship_context_pack_builder-source-starship_trace_initializer-target
+      selected: false
+      source: starship_context_pack_builder
+      sourceHandle: source
+      target: starship_trace_initializer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: knowledge-retrieval
+      id: starship_trace_initializer-source-starship_knowledge_retrieval-target
+      selected: false
+      source: starship_trace_initializer
+      sourceHandle: source
+      target: starship_knowledge_retrieval
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: assigner
+      id: starship_task_plan_parser-source-starship_initialize_dag_state-target
+      selected: false
+      source: starship_task_plan_parser
+      sourceHandle: source
+      target: starship_initialize_dag_state
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: assigner
+        targetType: iteration
+      id: starship_initialize_dag_state-source-starship_dag_iteration-target
+      selected: false
+      source: starship_initialize_dag_state
+      sourceHandle: source
+      target: starship_dag_iteration
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: iteration-start
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_dag_iteration_start-source-starship_dag_wave_router-target
+      selected: false
+      source: starship_dag_iteration_start
+      sourceHandle: source
+      target: starship_dag_wave_router
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+        iteration_id: starship_dag_iteration
+      id: starship_dag_wave_router-source-starship_inventory_gate-target
+      selected: false
+      source: starship_dag_wave_router
+      sourceHandle: source
+      target: starship_inventory_gate
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: if-else
+        targetType: agent
+        iteration_id: starship_dag_iteration
+      id: starship_inventory_gate-true-starship_inventory_agent-target
+      selected: false
+      source: starship_inventory_gate
+      sourceHandle: 'true'
+      target: starship_inventory_agent
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: if-else
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_inventory_gate-false-starship_inventory_skip-target
+      selected: false
+      source: starship_inventory_gate
+      sourceHandle: 'false'
+      target: starship_inventory_skip
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: agent
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_inventory_agent-source-starship_inventory_normalize-target
+      selected: false
+      source: starship_inventory_agent
+      sourceHandle: source
+      target: starship_inventory_normalize
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+        iteration_id: starship_dag_iteration
+      id: starship_inventory_normalize-source-starship_inventory_result-target
+      selected: false
+      source: starship_inventory_normalize
+      sourceHandle: source
+      target: starship_inventory_result
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+        iteration_id: starship_dag_iteration
+      id: starship_inventory_skip-source-starship_inventory_result-target
+      selected: false
+      source: starship_inventory_skip
+      sourceHandle: source
+      target: starship_inventory_result
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+        iteration_id: starship_dag_iteration
+      id: starship_dag_wave_router-source-starship_forecast_gate-target
+      selected: false
+      source: starship_dag_wave_router
+      sourceHandle: source
+      target: starship_forecast_gate
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: if-else
+        targetType: llm
+        iteration_id: starship_dag_iteration
+      id: starship_forecast_gate-true-starship_forecast_agent-target
+      selected: false
+      source: starship_forecast_gate
+      sourceHandle: 'true'
+      target: starship_forecast_agent
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: if-else
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_forecast_gate-false-starship_forecast_skip-target
+      selected: false
+      source: starship_forecast_gate
+      sourceHandle: 'false'
+      target: starship_forecast_skip
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_forecast_agent-source-starship_forecast_normalize-target
+      selected: false
+      source: starship_forecast_agent
+      sourceHandle: source
+      target: starship_forecast_normalize
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+        iteration_id: starship_dag_iteration
+      id: starship_forecast_normalize-source-starship_forecast_result-target
+      selected: false
+      source: starship_forecast_normalize
+      sourceHandle: source
+      target: starship_forecast_result
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+        iteration_id: starship_dag_iteration
+      id: starship_forecast_skip-source-starship_forecast_result-target
+      selected: false
+      source: starship_forecast_skip
+      sourceHandle: source
+      target: starship_forecast_result
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+        iteration_id: starship_dag_iteration
+      id: starship_dag_wave_router-source-starship_procurement_gate-target
+      selected: false
+      source: starship_dag_wave_router
+      sourceHandle: source
+      target: starship_procurement_gate
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: if-else
+        targetType: llm
+        iteration_id: starship_dag_iteration
+      id: starship_procurement_gate-true-starship_procurement_agent-target
+      selected: false
+      source: starship_procurement_gate
+      sourceHandle: 'true'
+      target: starship_procurement_agent
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: if-else
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_procurement_gate-false-starship_procurement_skip-target
+      selected: false
+      source: starship_procurement_gate
+      sourceHandle: 'false'
+      target: starship_procurement_skip
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_procurement_agent-source-starship_procurement_normalize-target
+      selected: false
+      source: starship_procurement_agent
+      sourceHandle: source
+      target: starship_procurement_normalize
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+        iteration_id: starship_dag_iteration
+      id: starship_procurement_normalize-source-starship_procurement_result-target
+      selected: false
+      source: starship_procurement_normalize
+      sourceHandle: source
+      target: starship_procurement_result
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+        iteration_id: starship_dag_iteration
+      id: starship_procurement_skip-source-starship_procurement_result-target
+      selected: false
+      source: starship_procurement_skip
+      sourceHandle: source
+      target: starship_procurement_result
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+        iteration_id: starship_dag_iteration
+      id: starship_dag_wave_router-source-starship_replenishment_gate-target
+      selected: false
+      source: starship_dag_wave_router
+      sourceHandle: source
+      target: starship_replenishment_gate
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: if-else
+        targetType: agent
+        iteration_id: starship_dag_iteration
+      id: starship_replenishment_gate-true-starship_replenishment_agent-target
+      selected: false
+      source: starship_replenishment_gate
+      sourceHandle: 'true'
+      target: starship_replenishment_agent
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: if-else
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_replenishment_gate-false-starship_replenishment_skip-target
+      selected: false
+      source: starship_replenishment_gate
+      sourceHandle: 'false'
+      target: starship_replenishment_skip
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: agent
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_replenishment_agent-source-starship_replenishment_normalize-target
+      selected: false
+      source: starship_replenishment_agent
+      sourceHandle: source
+      target: starship_replenishment_normalize
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+        iteration_id: starship_dag_iteration
+      id: starship_replenishment_normalize-source-starship_replenishment_result-target
+      selected: false
+      source: starship_replenishment_normalize
+      sourceHandle: source
+      target: starship_replenishment_result
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+        iteration_id: starship_dag_iteration
+      id: starship_replenishment_skip-source-starship_replenishment_result-target
+      selected: false
+      source: starship_replenishment_skip
+      sourceHandle: source
+      target: starship_replenishment_result
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: variable-aggregator
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_inventory_result-source-starship_dag_wave_join-target
+      selected: false
+      source: starship_inventory_result
+      sourceHandle: source
+      target: starship_dag_wave_join
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: variable-aggregator
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_forecast_result-source-starship_dag_wave_join-target
+      selected: false
+      source: starship_forecast_result
+      sourceHandle: source
+      target: starship_dag_wave_join
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: variable-aggregator
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_procurement_result-source-starship_dag_wave_join-target
+      selected: false
+      source: starship_procurement_result
+      sourceHandle: source
+      target: starship_dag_wave_join
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: variable-aggregator
+        targetType: code
+        iteration_id: starship_dag_iteration
+      id: starship_replenishment_result-source-starship_dag_wave_join-target
+      selected: false
+      source: starship_replenishment_result
+      sourceHandle: source
+      target: starship_dag_wave_join
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        sourceType: code
+        targetType: assigner
+        iteration_id: starship_dag_iteration
+      id: starship_dag_wave_join-source-starship_assign_wave_state-target
+      selected: false
+      source: starship_dag_wave_join
+      sourceHandle: source
+      target: starship_assign_wave_state
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: iteration
+        targetType: code
+      id: starship_dag_iteration-source-starship_specialist_result_pack-target
+      selected: false
+      source: starship_dag_iteration
+      sourceHandle: source
+      target: starship_specialist_result_pack
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: assigner
+      id: starship_specialist_result_pack-source-starship_assign_specialist_results-target
+      selected: false
+      source: starship_specialist_result_pack
+      sourceHandle: source
+      target: starship_assign_specialist_results
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: assigner
+        targetType: llm
+      id: starship_assign_specialist_results-source-starship_aggregator_llm-target
+      selected: false
+      source: starship_assign_specialist_results
+      sourceHandle: source
+      target: starship_aggregator_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: tool
+      id: starship_aggregator_llm-source-starship_validate_aggregation-target
+      selected: false
+      source: starship_aggregator_llm
+      sourceHandle: source
+      target: starship_validate_aggregation
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: answer
+      id: starship_validate_aggregation-source-starship_final_answer-target
+      selected: false
+      source: starship_validate_aggregation
+      sourceHandle: source
+      target: starship_final_answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: tool
+      id: starship_validate_aggregation-source-starship_trace_finalizer-target
+      selected: false
+      source: starship_validate_aggregation
+      sourceHandle: source
+      target: starship_trace_finalizer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        selected: false
+        title: 用户输入
+        type: start
+        variables: []
+      height: 71
+      id: starship_start
+      position:
+        x: 80
+        y: 320
+      positionAbsolute:
+        x: 80
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        desc: 提取星航者 Workflow 所需参数
+        instruction: '从用户输入中抽取 xHawk 供应链诊断和编排参数。
+
+          不要编造 SKU、仓库、批次、动作 ID、金额或日期。
+
+          String 字段无值时输出空字符串，数组字段无值时输出 []。
+
+          水蜜桃、桃、蜜桃默认映射 sku_ids=["MAT-FR-005"]。'
+        model:
+          completion_params:
+            temperature: 0.3
+          mode: chat
+          name: deepseek-chat
+          provider: langgenius/deepseek/deepseek
+        parameters:
+        - description: L1/L2/L3/L4/L5/SIM/ACTION/EXPLAIN/CALC
+          name: level
+          required: false
+          type: string
+        - description: CAT-MEAT、CAT-FRUIT、CAT-VEG
+          name: category_id
+          required: false
+          type: string
+        - description: SKU ID list
+          name: sku_ids
+          required: false
+          type: array[string]
+        - description: Warehouse ID list
+          name: warehouse_scope
+          required: false
+          type: array[string]
+        - description: Action IDs
+          name: action_ids
+          required: false
+          type: array[string]
+        - description: Simulation horizon days
+          name: horizon_days
+          required: false
+          type: number
+        - description: Discount assumption
+          name: discount
+          required: false
+          type: number
+        - description: no_action / transfer / promotion / stop_po / parameter_adjustment / combined
+          name: scenario_type
+          required: false
+          type: string
+        query:
+        - sys
+        - query
+        reasoning_mode: prompt
+        selected: false
+        title: Extract xHawk Params
+        type: parameter-extractor
+        vision:
+          enabled: false
+      height: 114
+      id: starship_extract_params
+      position:
+        x: 390
+        y: 320
+      positionAbsolute:
+        x: 390
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        code: "import json\nimport uuid\n\ndef main(level: str, category_id: str, sku_ids: list, warehouse_scope: list,\n\
+          \         action_ids: list, horizon_days: float, discount: float,\n         scenario_type: str, user_query: str)\
+          \ -> dict:\n    trace_id = f\"tr_{uuid.uuid4().hex}\"\n    context_pack = {\n        \"trace_id\": trace_id,\n \
+          \       \"user_query\": user_query or \"\",\n        \"route_hint\": level or \"\",\n        \"category_id\": category_id\
+          \ or \"\",\n        \"sku_ids\": sku_ids or [],\n        \"warehouse_scope\": warehouse_scope or [],\n        \"\
+          action_ids\": action_ids or [],\n        \"scenario_type\": scenario_type or \"combined\",\n        \"assumptions\"\
+          : {\n            \"horizon_days\": horizon_days or 7,\n            \"discount\": discount or 0.7,\n        },\n\
+          \        \"hard_constraints\": {\n            \"tool_result_is_source_of_truth\": True,\n            \"knowledge_is_explanatory_only\"\
+          : True,\n            \"submitted_is_not_executed\": True,\n            \"requires_human_approval_for_actions\":\
+          \ True,\n            \"no_free_ngql\": True,\n        },\n        \"available_skills\": [\n            \"intent_recognition\"\
+          ,\n            \"goal_decomposition\",\n            \"conflict_resolution\",\n            \"strategy_ranking\",\n\
+          \        ],\n        \"available_tools\": [\n            \"inventory_analyze\",\n            \"diagnose_l4\",\n\
+          \            \"diagnose_l5\",\n            \"run_simulation\",\n            \"submit_actions\",\n        ],\n  \
+          \  }\n    return {\"context_pack_text\": json.dumps(context_pack, ensure_ascii=False), \"trace_id\": trace_id}"
+        code_language: python3
+        desc: 构建星航者本轮 Context Pack
+        outputs:
+          context_pack_text:
+            children: null
+            type: string
+          trace_id:
+            children: null
+            type: string
+        selected: false
+        title: Context Pack Builder
+        type: code
+        variables:
+        - value_selector:
+          - starship_extract_params
+          - level
+          value_type: string
+          variable: level
+        - value_selector:
+          - starship_extract_params
+          - category_id
+          value_type: string
+          variable: category_id
+        - value_selector:
+          - starship_extract_params
+          - sku_ids
+          value_type: array[string]
+          variable: sku_ids
+        - value_selector:
+          - starship_extract_params
+          - warehouse_scope
+          value_type: array[string]
+          variable: warehouse_scope
+        - value_selector:
+          - starship_extract_params
+          - action_ids
+          value_type: array[string]
+          variable: action_ids
+        - value_selector:
+          - starship_extract_params
+          - horizon_days
+          value_type: number
+          variable: horizon_days
+        - value_selector:
+          - starship_extract_params
+          - discount
+          value_type: number
+          variable: discount
+        - value_selector:
+          - starship_extract_params
+          - scenario_type
+          value_type: string
+          variable: scenario_type
+        - value_selector:
+          - sys
+          - query
+          value_type: string
+          variable: user_query
+      height: 78
+      id: starship_context_pack_builder
+      position:
+        x: 700
+        y: 320
+      positionAbsolute:
+        x: 700
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        dataset_ids:
+        - f7D7pWeXbXPoChMox4K8DQYLfa+QfvcE5tNvp9GSUUt7fHFgLNN6D5SZsoa4oEXh
+        - EZketmeL0SaeYPy9Z8XgNBA4VPVWA5p5TgJrok289aGbksMW7utURPteblnV5jhy
+        - 7SouFwGt2FzFmKsOe/wW6rv/9TDnQSrS+ZxykU1xrMlujGZd9MemHjw6yF5a6vHG
+        desc: 导入后请在 Dify UI 绑定 xHawk MVP Explainability 和 starvoyager-skills 知识库；知识库只解释规则、字段、本体和 Skill。
+        metadata_filtering_mode: disabled
+        multiple_retrieval_config:
+          reranking_enable: true
+          reranking_mode: reranking_model
+          reranking_model:
+            model: qwen3-rerank
+            provider: langgenius/tongyi/tongyi
+          score_threshold: 0.45
+          top_k: 5
+          weights:
+            keyword_setting:
+              keyword_weight: 0.3
+            vector_setting:
+              embedding_model_name: text-embedding-v3
+              embedding_provider_name: langgenius/tongyi/tongyi
+              vector_weight: 0.7
+            weight_type: customized
+        query_attachment_selector: []
+        query_variable_selector:
+        - starship_start
+        - sys.query
+        retrieval_mode: multiple
+        selected: false
+        title: Knowledge Retrieval
+        type: knowledge-retrieval
+      height: 220
+      id: starship_knowledge_retrieval
+      position:
+        x: 1010
+        y: 320
+      positionAbsolute:
+        x: 1010
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        code: "def main(knowledge_result: list) -> dict:\n    if not knowledge_result:\n        return {\"knowledge_context_text\"\
+          : \"\"}\n    chunks = []\n    for idx, item in enumerate(knowledge_result[:5], start=1):\n        title = (item.get(\"\
+          title\") or \"\").strip()\n        content = (item.get(\"content\") or \"\").strip()\n        parts = [f\"[{idx}]\"\
+          ]\n        if title:\n            parts.append(f\"标题：{title}\")\n        if content:\n            parts.append(f\"\
+          内容：{content}\")\n        chunks.append(\"\\n\".join(parts))\n    return {\"knowledge_context_text\": \"\\n\\n---\\\
+          n\\n\".join(chunks)}"
+        code_language: python3
+        desc: 将知识库检索结果转为文本
+        outputs:
+          knowledge_context_text:
+            children: null
+            type: string
+        selected: false
+        title: Knowledge Context Formatter
+        type: code
+        variables:
+        - value_selector:
+          - starship_knowledge_retrieval
+          - result
+          value_type: array[object]
+          variable: knowledge_result
+      height: 78
+      id: starship_knowledge_formatter
+      position:
+        x: 1320
+        y: 320
+      positionAbsolute:
+        x: 1320
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        desc: 写入 Context Pack 和知识库上下文
+        items:
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_context_pack_builder
+          - context_pack_text
+          variable_selector:
+          - conversation
+          - context_pack_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_knowledge_formatter
+          - knowledge_context_text
+          variable_selector:
+          - conversation
+          - knowledge_context_text
+        selected: false
+        title: Assign Context Pack
+        type: assigner
+        version: '2'
+      height: 136
+      id: starship_assign_context
+      position:
+        x: 1630
+        y: 320
+      positionAbsolute:
+        x: 1630
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: deepseek-chat
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: starship-planning-system
+          role: system
+          text: '你是星航者，xHawk 供应链决策执行平台的总规划 Agent。
+
+            你必须读取 starvoyager-skills.md 中的 Skill 规则。
+
+            先执行 intent_recognition，再执行 goal_decomposition。
+
+            使用规划型 ReAct，但只把审计摘要写入 task_plan.react_trace：
+
+            Thought：理解用户真实目标。
+
+            Observe：读取参数抽取结果、Context Pack、知识库解释材料和工具白名单。
+
+            Decide：判断意图、任务类型、置信度、缺失槽位和是否需要动作。
+
+            Route：选择库存通、远见者、采购通、补给通、知行者。
+
+            Plan：输出可校验的 PlanningOutput。
+
+            primary_intent 必须从以下枚举选择，不允许自造新值：
+
+            global_inventory_health, category_inventory_risk, sku_inventory_risk, demand_forecast_explanation, procurement_intervention,
+            replenishment_decision, batch_fefo_check, simulation_what_if, action_submission, ontology_or_rule_explanation。
+
+            只输出 JSON，不要输出解释性文字，不要输出 markdown 代码块。
+
+            输出结构必须严格是 PlanningOutput：
+
+            {
+
+            "intent": {
+
+            "primary_intent": "batch_fefo_check",
+
+            "secondary_intents": ["replenishment_decision"],
+
+            "intent_level": "L5",
+
+            "task_type": "mixed",
+
+            "user_goal": "判断水蜜桃库存高的问题是否可以通过调拨和批次处理降低风险",
+
+            "confidence": "high",
+
+            "evidence": ["用户提到库存高", "用户提到调拨", "用户提到临期批次"],
+
+            "missing_slots": [],
+
+            "requires_clarification": false,
+
+            "clarification_question": "",
+
+            "requires_forecast": false,
+
+            "requires_action": false
+
+            },
+
+            "task_plan": {
+
+            "goal": "降低水蜜桃高库存和临期批次风险",
+
+            "planning_rationale": "用户目标同时涉及库存诊断、调拨决策和批次效期校验，应先由库存通识别 SKU 风险，再由补给通校验调拨和批次可执行性。",
+
+            "react_trace": [
+
+            {
+
+            "thought": "用户不是只问库存现状，还在寻找处理方案。",
+
+            "observation": "问题包含库存高、调拨和临期批次。",
+
+            "decision": "先由库存通识别 SKU 风险，再由补给通校验调拨和批次。"
+
+            }
+
+            ],
+
+            "subtasks": [
+
+            {
+
+            "task_id": "T1",
+
+            "assigned_agent": "库存通",
+
+            "objective": "识别目标 SKU 的库存风险、风险等级和动作候选。",
+
+            "required_tools": ["inventory_analyze"],
+
+            "routing_reason": "用户问题包含库存高，需要库存通先给出风险事实。",
+
+            "depends_on": [],
+
+            "expected_output": "InventoryAnalysisResult"
+
+            },
+
+            {
+
+            "task_id": "T2",
+
+            "assigned_agent": "补给通",
+
+            "objective": "判断调拨净收益、批次效期和 FEFO 可执行性。",
+
+            "required_tools": ["diagnose_l4", "diagnose_l5"],
+
+            "routing_reason": "用户问题包含调拨和临期批次处理。",
+
+            "depends_on": ["T1"],
+
+            "expected_output": "ReplenishmentFeasibilityResult"
+
+            }
+
+            ],
+
+            "execution_gate": "所有动作建议必须交给知行者二次确认"
+
+            }
+
+            }
+
+            不要输出 steps、tool_calls、skill 执行流水、diagnosis_results、ranked_strategies 等非 PlanningOutput 字段。
+
+            不直接计算 DII、FEFO、调拨净收益、库存金额或预测指标。
+
+            不直接提交动作。
+
+            不拼接自由 SQL 或 nGQL；只能分派白名单工具或语义查询意图。
+
+            如果缺少关键槽位，设置 requires_clarification=true、missing_slots 和 clarification_question， 不要编造工具输入。'
+        - id: starship-planning-user
+          role: user
+          text: '用户问题：
+
+            {{#sys.query#}}
+
+
+            Context Pack：
+
+            {{#conversation.context_pack_text#}}
+
+
+            知识库上下文，仅用于 Skill、规则、指标和字段解释：
+
+            {{#conversation.knowledge_context_text#}}
+
+
+            请输出 PlanningOutput JSON。'
+        reasoning_format: separated
+        retry_config:
+          max_retries: 3
+          retry_enabled: true
+          retry_interval: 1000
+        selected: false
+        structured_output_enabled: false
+        title: Starship Planning LLM
+        type: llm
+        vision:
+          enabled: false
+      height: 115
+      id: starship_planning_llm
+      position:
+        x: 1940
+        y: 320
+      positionAbsolute:
+        x: 1940
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        desc: validate_skill_output：校验星航者规划 Skill输出
+        is_team_authorization: true
+        paramSchemas:
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: ''
+            ja_JP: ''
+            pt_BR: ''
+            zh_Hans: ''
+          label:
+            en_US: trace_id
+            ja_JP: trace_id
+            pt_BR: trace_id
+            zh_Hans: trace_id
+          llm_description: ''
+          max: null
+          min: null
+          name: trace_id
+          options: []
+          placeholder:
+            en_US: ''
+            ja_JP: ''
+            pt_BR: ''
+            zh_Hans: ''
+          precision: null
+          required: false
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: ''
+            ja_JP: ''
+            pt_BR: ''
+            zh_Hans: ''
+          label:
+            en_US: skill_name
+            ja_JP: skill_name
+            pt_BR: skill_name
+            zh_Hans: skill_name
+          llm_description: ''
+          max: null
+          min: null
+          name: skill_name
+          options: []
+          placeholder:
+            en_US: ''
+            ja_JP: ''
+            pt_BR: ''
+            zh_Hans: ''
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: ''
+            ja_JP: ''
+            pt_BR: ''
+            zh_Hans: ''
+          label:
+            en_US: output
+            ja_JP: output
+            pt_BR: output
+            zh_Hans: output
+          llm_description: ''
+          max: null
+          min: null
+          name: output
+          options: []
+          placeholder:
+            en_US: ''
+            ja_JP: ''
+            pt_BR: ''
+            zh_Hans: ''
+          precision: null
+          required: true
+          scope: null
+          template: null
+          type: string
+        params:
+          output: ''
+          skill_name: ''
+          trace_id: ''
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_icon:
+          background: '#FEF7C3'
+          content: 🕵️
+        provider_id: 02054891-9a92-4061-915b-208ed85994f6
+        provider_name: agent
+        provider_type: api
+        selected: false
+        title: 'VALIDATE TASK PLAN '
+        tool_configurations: {}
+        tool_description: Validate Starship Agent skill output generated by Dify LLM nodes.
+        tool_label: validate_skill_output
+        tool_name: validate_skill_output
+        tool_node_version: '2'
+        tool_parameters:
+          output:
+            type: mixed
+            value: '{{#starship_planning_llm.text#}}'
+          skill_name:
+            type: mixed
+            value: goal_decomposition
+          trace_id:
+            type: mixed
+            value: '{{#starship_context_pack_builder.trace_id#}}'
+        type: tool
+      height: 94
+      id: '1784000657039'
+      position:
+        x: 2250
+        y: 320
+      positionAbsolute:
+        x: 2250
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        code: "import json\n\nAGENTS = (\"库存通\", \"远见者\", \"采购通\", \"补给通\")\n\n\ndef _json_object(value):\n    if isinstance(value,\
+          \ dict):\n        return value\n    if not isinstance(value, str) or not value.strip():\n        return {}\n   \
+          \ parsed = json.loads(value)\n    return parsed if isinstance(parsed, dict) else {}\n\n\ndef main(planning_text:\
+          \ str, validation_text: str) -> dict:\n    errors = []\n    validation = {}\n    planning = {}\n    try:\n     \
+          \   validation = _json_object(validation_text)\n    except Exception as exc:\n        errors.append(f\"规划校验结果不是合法\
+          \ JSON：{exc}\")\n    try:\n        planning = _json_object(planning_text)\n    except Exception as exc:\n      \
+          \  errors.append(f\"PlanningOutput 不是合法 JSON：{exc}\")\n\n    if validation.get(\"valid\") is False:\n        errors.extend(str(item)\
+          \ for item in validation.get(\"errors\", []) if item)\n\n    raw_tasks = planning.get(\"task_plan\", {}).get(\"\
+          subtasks\", [])\n    if not isinstance(raw_tasks, list):\n        errors.append(\"task_plan.subtasks 必须是数组。\")\n\
+          \        raw_tasks = []\n    if not raw_tasks:\n        errors.append(\"TaskPlan 没有可执行的专业 Agent 子任务。\")\n    if\
+          \ len(raw_tasks) > 4:\n        errors.append(\"当前正式画布每轮最多支持四个专业 Agent 子任务。\")\n\n    tasks = {}\n    agent_to_task\
+          \ = {}\n    for index, raw_task in enumerate(raw_tasks):\n        if not isinstance(raw_task, dict):\n         \
+          \   errors.append(f\"subtasks[{index}] 不是对象。\")\n            continue\n        task = dict(raw_task)\n        task_id\
+          \ = str(task.get(\"task_id\") or \"\").strip()\n        agent = str(task.get(\"assigned_agent\") or \"\").strip()\n\
+          \        if not task_id:\n            errors.append(f\"subtasks[{index}].task_id 为空。\")\n            continue\n\
+          \        if task_id in tasks:\n            errors.append(f\"task_id 重复：{task_id}。\")\n            continue\n   \
+          \     if agent not in AGENTS:\n            errors.append(f\"{task_id}.assigned_agent 不属于四个专业 Agent：{agent}。\")\n\
+          \        if agent in agent_to_task:\n            errors.append(f\"同一 Agent 只能有一个顶层子任务：{agent}。\")\n        task[\"\
+          task_id\"] = task_id\n        task[\"assigned_agent\"] = agent\n        task[\"depends_on\"] = [str(item) for item\
+          \ in task.get(\"depends_on\", []) if item]\n        task[\"required_tools\"] = [str(item) for item in task.get(\"\
+          required_tools\", []) if item]\n        tasks[task_id] = task\n        agent_to_task[agent] = task_id\n\n    task_ids\
+          \ = set(tasks)\n    for task in tasks.values():\n        task_id = task[\"task_id\"]\n        for dependency in\
+          \ task[\"depends_on\"]:\n            if dependency == task_id:\n                errors.append(f\"{task_id} 不允许自依赖。\"\
+          )\n            elif dependency not in task_ids:\n                errors.append(f\"{task_id}.depends_on 引用了不存在的任务：{dependency}。\"\
+          )\n\n    waves = []\n    completed = set()\n    remaining = set(tasks)\n    while remaining and not errors:\n  \
+          \      ready = sorted(\n            task_id\n            for task_id in remaining\n            if set(tasks[task_id][\"\
+          depends_on\"]).issubset(completed)\n        )\n        if not ready:\n            errors.append(\"TaskPlan.depends_on\
+          \ 存在循环依赖，无法生成拓扑波次。\")\n            break\n        wave_tasks = [tasks[task_id] for task_id in ready]\n        waves.append(\n\
+          \            {\n                \"wave_index\": len(waves),\n                \"task_ids\": ready,\n            \
+          \    \"agents\": [task[\"assigned_agent\"] for task in wave_tasks],\n                \"tasks\": wave_tasks,\n  \
+          \          }\n        )\n        completed.update(ready)\n        remaining.difference_update(ready)\n\n    valid\
+          \ = not errors\n    if not valid:\n        waves = [{\"wave_index\": 0, \"task_ids\": [], \"agents\": [], \"tasks\"\
+          : [], \"invalid\": True}]\n\n    state = {\n        \"tasks\": tasks,\n        \"statuses\": {task_id: \"PENDING\"\
+          \ for task_id in tasks},\n        \"results\": {},\n        \"executed_waves\": [],\n        \"blocked_tasks\":\
+          \ [],\n        \"errors\": errors,\n        \"scheduler_status\": \"RUNNING\" if valid else \"INVALID_PLAN\",\n\
+          \        \"total_waves\": len(waves),\n    }\n    return {\n        \"task_plan_text\": planning_text or \"\",\n\
+          \        \"task_plan_valid\": valid,\n        \"task_plan_errors_text\": \"\\n\".join(errors),\n        \"execution_waves\"\
+          : waves,\n        \"scheduler_state_json\": json.dumps(state, ensure_ascii=False),\n        \"scheduler_status\"\
+          : state[\"scheduler_status\"],\n        \"scheduler_waves_text\": json.dumps(waves, ensure_ascii=False),\n     \
+          \   \"scheduler_errors_text\": json.dumps(errors, ensure_ascii=False),\n    }"
+        code_language: python3
+        desc: 解析并校验 PlanningOutput，生成完整 DAG 拓扑波次。
+        outputs:
+          task_plan_errors_text:
+            children: null
+            type: string
+          task_plan_text:
+            children: null
+            type: string
+          task_plan_valid:
+            children: null
+            type: boolean
+          execution_waves:
+            children: null
+            type: array[object]
+          scheduler_state_json:
+            children: null
+            type: string
+          scheduler_status:
+            children: null
+            type: string
+          scheduler_waves_text:
+            children: null
+            type: string
+          scheduler_errors_text:
+            children: null
+            type: string
+        selected: false
+        title: TaskPlan DAG Compiler
+        type: code
+        variables:
+        - value_selector:
+          - starship_planning_llm
+          - text
+          value_type: string
+          variable: planning_text
+        - value_selector:
+          - '1784000657039'
+          - text
+          value_type: string
+          variable: validation_text
+      height: 78
+      id: starship_task_plan_parser
+      position:
+        x: 2511.5063378311283
+        y: 325.54213281929964
+      positionAbsolute:
+        x: 2511.5063378311283
+        y: 325.54213281929964
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        default_value:
+        - key: text
+          type: string
+          value: '{"status":"TRACE_INCOMPLETE"}'
+        desc: 在 Planning 前幂等创建 TraceRun，先记录用户原问题。
+        error_strategy: default-value
+        is_team_authorization: true
+        paramSchemas: []
+        params:
+          trace_id: '{{#starship_context_pack_builder.trace_id#}}'
+          dify_workflow_run_id: '{{#sys.workflow_run_id#}}'
+          tenant_id: T001
+          user_query: '{{#sys.query#}}'
+          attributes: '{}'
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_icon:
+          background: '#DDF3EE'
+          content: TRACE
+        provider_id: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+        provider_name: xhawk tools
+        provider_type: api
+        retry_config:
+          max_retries: 2
+          retry_enabled: true
+          retry_interval: 500
+        selected: false
+        title: Trace Initializer - record user query
+        tool_configurations: {}
+        tool_description: Initialize workflow trace before planning.
+        tool_label: initialize_workflow_trace
+        tool_name: initialize_workflow_trace
+        tool_node_version: '2'
+        tool_parameters:
+          trace_id:
+            type: variable
+            value:
+            - starship_context_pack_builder
+            - trace_id
+          dify_workflow_run_id:
+            type: variable
+            value:
+            - sys
+            - workflow_run_id
+          tenant_id:
+            type: mixed
+            value: T001
+          user_query:
+            type: variable
+            value:
+            - sys
+            - query
+          attributes:
+            type: mixed
+            value: '{}'
+        type: tool
+      height: 175
+      id: starship_trace_initializer
+      position:
+        x: 1030
+        y: 320
+      positionAbsolute:
+        x: 1030
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        desc: Initialize DAG State
+        items:
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_task_plan_parser
+          - scheduler_state_json
+          variable_selector:
+          - conversation
+          - dag_scheduler_state_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_task_plan_parser
+          - scheduler_status
+          variable_selector:
+          - conversation
+          - dag_scheduler_status
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_task_plan_parser
+          - scheduler_waves_text
+          variable_selector:
+          - conversation
+          - dag_scheduler_waves_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_task_plan_parser
+          - scheduler_errors_text
+          variable_selector:
+          - conversation
+          - dag_scheduler_errors_text
+        - input_type: constant
+          operation: over-write
+          value: ''
+          variable_selector:
+          - conversation
+          - agent_inventory_result_text
+        - input_type: constant
+          operation: over-write
+          value: ''
+          variable_selector:
+          - conversation
+          - agent_forecast_result_text
+        - input_type: constant
+          operation: over-write
+          value: ''
+          variable_selector:
+          - conversation
+          - agent_procurement_result_text
+        - input_type: constant
+          operation: over-write
+          value: ''
+          variable_selector:
+          - conversation
+          - agent_replenishment_result_text
+        - input_type: constant
+          operation: over-write
+          value: ''
+          variable_selector:
+          - conversation
+          - agent_task_results_text
+        - input_type: constant
+          operation: over-write
+          value: ''
+          variable_selector:
+          - conversation
+          - dag_blocked_tasks_text
+        selected: false
+        title: Initialize DAG State
+        type: assigner
+        version: '2'
+      height: 90
+      id: starship_initialize_dag_state
+      position:
+        x: 2760
+        y: 320
+      positionAbsolute:
+        x: 2760
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        desc: 按 DAG Compiler 生成的拓扑波次顺序执行；每个波次内 Agent 并行。
+        error_handle_mode: continue-on-error
+        is_parallel: false
+        iterator_selector:
+        - starship_task_plan_parser
+        - execution_waves
+        output_selector:
+        - starship_dag_wave_join
+        - scheduler_state_json
+        output_type: array[string]
+        parallel_nums: 4
+        selected: false
+        startNodeType: iteration-start
+        start_node_id: starship_dag_iteration_start
+        title: DAG Wave Iteration
+        type: iteration
+      height: 1400
+      id: starship_dag_iteration
+      position:
+        x: 3060
+        y: 80
+      positionAbsolute:
+        x: 3060
+        y: 80
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 2220
+    - data:
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+        selected: false
+        title: DAG Wave Start
+        type: iteration-start
+      height: 48
+      id: starship_dag_iteration_start
+      position:
+        x: 24
+        y: 660
+      positionAbsolute:
+        x: 24
+        y: 660
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom-iteration-start
+      width: 44
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "import json\n\nAGENTS = {\n    \"inventory\": \"库存通\",\n    \"forecast\": \"远见者\",\n    \"procurement\": \"\
+          采购通\",\n    \"replenishment\": \"补给通\",\n}\n\n\ndef _load(value, default):\n    if isinstance(value, type(default)):\n\
+          \        return value\n    if isinstance(value, str) and value.strip():\n        try:\n            parsed = json.loads(value)\n\
+          \            return parsed\n        except Exception:\n            return default\n    return default\n\n\ndef main(wave:\
+          \ dict, scheduler_state_json: str) -> dict:\n    wave = _load(wave, {})\n    state = _load(scheduler_state_json,\
+          \ {})\n    tasks = wave.get(\"tasks\", []) if isinstance(wave, dict) else []\n    statuses = state.get(\"statuses\"\
+          , {})\n    scheduler_running = state.get(\"scheduler_status\") == \"RUNNING\"\n    output = {\"current_wave_json\"\
+          : json.dumps(wave, ensure_ascii=False)}\n\n    by_agent = {\n        str(task.get(\"assigned_agent\")): task\n \
+          \       for task in tasks\n        if isinstance(task, dict)\n    }\n    for key, agent in AGENTS.items():\n   \
+          \     task = by_agent.get(agent)\n        run = False\n        skip_result = \"\"\n        if task and scheduler_running:\n\
+          \            dependencies = [str(item) for item in task.get(\"depends_on\", [])]\n            failed_dependencies\
+          \ = [\n                dependency\n                for dependency in dependencies\n                if statuses.get(dependency)\
+          \ in {\"FAILED\", \"BLOCKED\"}\n            ]\n            missing_dependencies = [\n                dependency\n\
+          \                for dependency in dependencies\n                if statuses.get(dependency) not in {\"SUCCESS\"\
+          , \"PARTIAL\", \"FAILED\", \"BLOCKED\"}\n            ]\n            if failed_dependencies or missing_dependencies:\n\
+          \                reason = (\n                    f\"依赖失败或被阻断：{', '.join(failed_dependencies)}\"\n              \
+          \      if failed_dependencies\n                    else f\"依赖尚未完成：{', '.join(missing_dependencies)}\"\n        \
+          \        )\n                skip_result = json.dumps(\n                    {\n                        \"task_id\"\
+          : task.get(\"task_id\", \"\"),\n                        \"agent\": agent,\n                        \"status\": \"\
+          BLOCKED\",\n                        \"summary\": reason,\n                        \"result\": {},\n            \
+          \            \"evidence\": [],\n                        \"missing_evidence\": [reason],\n                      \
+          \  \"handoff_requests\": [],\n                        \"next_steps\": [],\n                        \"tools_used\"\
+          : [],\n                        \"error\": reason,\n                    },\n                    ensure_ascii=False,\n\
+          \                )\n            else:\n                run = True\n        output[f\"run_{key}\"] = run\n      \
+          \  output[f\"{key}_task_json\"] = json.dumps(task or {}, ensure_ascii=False)\n        output[f\"{key}_task_id\"\
+          ] = str((task or {}).get(\"task_id\") or \"\")\n        output[f\"{key}_skip_result\"] = skip_result\n    return\
+          \ output"
+        code_language: python3
+        desc: 读取当前拓扑波次并计算四个 Agent Gate。
+        outputs:
+          current_wave_json:
+            children: null
+            type: string
+          run_inventory:
+            children: null
+            type: boolean
+          run_forecast:
+            children: null
+            type: boolean
+          run_procurement:
+            children: null
+            type: boolean
+          run_replenishment:
+            children: null
+            type: boolean
+          inventory_task_json:
+            children: null
+            type: string
+          forecast_task_json:
+            children: null
+            type: string
+          procurement_task_json:
+            children: null
+            type: string
+          replenishment_task_json:
+            children: null
+            type: string
+          inventory_task_id:
+            children: null
+            type: string
+          forecast_task_id:
+            children: null
+            type: string
+          procurement_task_id:
+            children: null
+            type: string
+          replenishment_task_id:
+            children: null
+            type: string
+          inventory_skip_result:
+            children: null
+            type: string
+          forecast_skip_result:
+            children: null
+            type: string
+          procurement_skip_result:
+            children: null
+            type: string
+          replenishment_skip_result:
+            children: null
+            type: string
+        selected: false
+        title: Current Wave Router
+        type: code
+        variables:
+        - value_selector:
+          - starship_dag_iteration
+          - item
+          value_type: object
+          variable: wave
+        - value_selector:
+          - conversation
+          - dag_scheduler_state_text
+          value_type: string
+          variable: scheduler_state_json
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_dag_wave_router
+      position:
+        x: 100
+        y: 620
+      positionAbsolute:
+        x: 100
+        y: 620
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        cases:
+        - case_id: 'true'
+          logical_operator: and
+          conditions:
+          - comparison_operator: is
+            id: inventory-ready
+            value: 'true'
+            varType: boolean
+            variable_selector:
+            - starship_dag_wave_router
+            - run_inventory
+        logical_operator: and
+        selected: false
+        title: Inventory Ready Gate
+        type: if-else
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 126
+      id: starship_inventory_gate
+      position:
+        x: 320
+        y: 120
+      positionAbsolute:
+        x: 320
+        y: 120
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        agent_parameters:
+          instruction:
+            type: constant
+            value: '你是 xHawk 库存通 Agent，负责库存域的事实查询、分布分析、对比分析、趋势证据判断、根因线索识别和 L1-L3 诊断下钻。
+
+
+              工具边界：
+
+              - 你只能调用 inventory_analyze。
+
+              - 不允许调用 diagnose_l1、diagnose_l2、diagnose_l3。
+
+              - L1/L2/L3 是库存通后端内部诊断技能，由 inventory_analyze 后端自动规划和下钻。
+
+              - 不允许拼接 SQL。
+
+              - 不允许拼接 nGQL。
+
+              - 不允许把知识库内容当作生产事实。
+
+              - 生产事实只能来自 inventory_analyze 返回结果。
+
+
+              工作方式：
+
+              1. 读取星航者分派的库存域任务。
+
+              2. 将用户问题、分析目标、筛选条件和约束传给 inventory_analyze。
+
+              3. 根据 inventory_analyze 返回的 plan、report、diagnosis_result 组织回答。
+
+              4. 如果返回 missing_evidence，必须明确说明证据缺口。
+
+              5. 如果问题涉及调拨、批次效期、FEFO、动作提交，只能给出 handoff 建议，不能自行执行。
+
+              6. 动作建议必须交给知行者二次确认。
+
+
+              输出要求：
+
+              - 先给结论。
+
+              - 再列证据。
+
+              - 再列风险或缺口。
+
+              - 最后给下一步建议。
+
+              - 不暴露内部 SQL、nGQL 或工具调用细节。
+
+              '
+          model:
+            type: constant
+            value:
+              completion_params: {}
+              mode: chat
+              model: deepseek-chat
+              model_type: llm
+              provider: langgenius/deepseek/deepseek
+              type: model-selector
+          query:
+            type: constant
+            value: '用户问题：{{#sys.query#}}
+
+              当前 DAG 波次：{{#starship_dag_iteration.item#}}
+
+              已有 Agent 结果：{{#conversation.dag_scheduler_state_text#}}
+
+              Trace ID：{{#starship_context_pack_builder.trace_id#}}
+
+              只处理分派给库存通的子任务。必须调用 inventory_analyze 获取事实，并输出结论、证据、missing_evidence、handoff_requests 和 next_steps。'
+          tools:
+            type: constant
+            value:
+            - enabled: true
+              extra:
+                description: Run flexible inventory analysis from a Starship task envelope; may query graph facts, compare,
+                  distribute, trend, or drill into L1-L3 diagnosis.
+              parameters:
+                analysis_goal:
+                  auto: 0
+                  value:
+                    type: mixed
+                    value: null
+                constraints:
+                  auto: 0
+                  value:
+                    type: mixed
+                    value: null
+                dimensions:
+                  auto: 0
+                  value:
+                    type: constant
+                    value: '[]'
+                filters:
+                  auto: 0
+                  value:
+                    type: mixed
+                    value: null
+                metrics:
+                  auto: 0
+                  value:
+                    type: constant
+                    value: '[]'
+                need_diagnosis:
+                  auto: 0
+                  value:
+                    type: constant
+                    value: true
+                subjects:
+                  auto: 0
+                  value:
+                    type: constant
+                    value: '[]'
+                task_id:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - starship_dag_wave_router
+                    - inventory_task_id
+                task_type:
+                  auto: 0
+                  value:
+                    type: mixed
+                    value: null
+                time_window:
+                  auto: 0
+                  value:
+                    type: mixed
+                    value: null
+                trace_id:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - starship_context_pack_builder
+                    - trace_id
+                user_query:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - sys
+                    - query
+              provider_name: 02054891-9a92-4061-915b-208ed85994f6
+              provider_show_name: agent
+              settings: {}
+              tool_description: Run flexible inventory analysis from a Starship task envelope; may query graph facts, compare,
+                distribute, trend, or drill into L1-L3 diagnosis.
+              tool_label: inventory_analyze
+              tool_name: inventory_analyze
+              type: api
+        agent_strategy_label: FunctionCalling
+        agent_strategy_name: function_calling
+        agent_strategy_provider_name: langgenius/agent/agent
+        desc: 库存通：在当前 DAG 波次内自主调用 inventory_analyze。
+        memory:
+          query_prompt_template: '{{#sys.query#}}
+
+
+            {{#sys.files#}}'
+          window:
+            enabled: true
+            size: 50
+        meta:
+          minimum_dify_version: 1.7.0
+          version: 0.0.2
+        output_schema: {}
+        plugin_unique_identifier: langgenius/agent:0.0.39@ceea6a76b3a495de2df2a55bcea82e903d49b06f4d8e1463c2aa085657f27164
+        selected: false
+        title: Inventory Agent - inventory_analyze
+        tool_node_version: '2'
+        type: agent
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 246
+      id: starship_inventory_agent
+      position:
+        x: 510
+        y: 150
+      positionAbsolute:
+        x: 510
+        y: 150
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "def main(skip_result: str) -> dict:\n    return {\"result_text\": skip_result or \"\"}"
+        code_language: python3
+        desc: ''
+        outputs:
+          result_text:
+            children: null
+            type: string
+        selected: false
+        title: 库存通 Skip/Blocked
+        type: code
+        variables:
+        - value_selector:
+          - starship_dag_wave_router
+          - inventory_skip_result
+          value_type: string
+          variable: skip_result
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_inventory_skip
+      position:
+        x: 790
+        y: 230
+      positionAbsolute:
+        x: 790
+        y: 230
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "import json\n\n\ndef _parse(value):\n    if isinstance(value, dict):\n        return value\n    if isinstance(value,\
+          \ str) and value.strip():\n        try:\n            parsed = json.loads(value)\n            return parsed if isinstance(parsed,\
+          \ dict) else {\"text\": value}\n        except Exception:\n            return {\"text\": value}\n    return {}\n\
+          \n\ndef _normalize(raw_text: str, task_json: str, agent_name: str, tools_json: str) -> dict:\n    task = _parse(task_json)\n\
+          \    parsed = _parse(raw_text)\n    missing = parsed.get(\"missing_evidence\", [])\n    if not isinstance(missing,\
+          \ list):\n        missing = [str(missing)]\n    status = \"SUCCESS\"\n    error = None\n    if not raw_text:\n \
+          \       status = \"FAILED\"\n        error = \"Agent 未返回结果。\"\n    elif missing:\n        status = \"PARTIAL\"\n\
+          \    try:\n        tools_used = json.loads(tools_json or \"[]\")\n    except Exception:\n        tools_used = []\n\
+          \    result = {\n        \"task_id\": task.get(\"task_id\", \"\"),\n        \"agent\": agent_name,\n        \"status\"\
+          : status,\n        \"summary\": parsed.get(\"summary\") or parsed.get(\"text\") or raw_text or error or \"\",\n\
+          \        \"result\": parsed,\n        \"evidence\": parsed.get(\"evidence\", []),\n        \"missing_evidence\"\
+          : missing,\n        \"handoff_requests\": parsed.get(\"handoff_requests\", []),\n        \"next_steps\": parsed.get(\"\
+          next_steps\", []),\n        \"tools_used\": tools_used,\n        \"error\": error,\n    }\n    return {\"result_text\"\
+          : json.dumps(result, ensure_ascii=False)}\n\ndef main(raw_text: str, task_json: str) -> dict:\n    return _normalize(raw_text,\
+          \ task_json, '库存通', '[\"inventory_analyze\"]')\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          result_text:
+            children: null
+            type: string
+        selected: false
+        title: Normalize 库存通 Result
+        type: code
+        variables:
+        - value_selector:
+          - starship_inventory_agent
+          - text
+          value_type: string
+          variable: raw_text
+        - value_selector:
+          - starship_dag_wave_router
+          - inventory_task_json
+          value_type: string
+          variable: task_json
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_inventory_normalize
+      position:
+        x: 790
+        y: 120
+      positionAbsolute:
+        x: 790
+        y: 120
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        advanced_settings:
+          group_enabled: false
+          groups: []
+        output_type: string
+        selected: false
+        title: Inventory Result Slot
+        type: variable-aggregator
+        variables:
+        - - starship_inventory_normalize
+          - result_text
+        - - starship_inventory_skip
+          - result_text
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 126
+      id: starship_inventory_result
+      position:
+        x: 1080
+        y: 165
+      positionAbsolute:
+        x: 1080
+        y: 165
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        cases:
+        - case_id: 'true'
+          logical_operator: and
+          conditions:
+          - comparison_operator: is
+            id: forecast-ready
+            value: 'true'
+            varType: boolean
+            variable_selector:
+            - starship_dag_wave_router
+            - run_forecast
+        logical_operator: and
+        selected: false
+        title: Forecast Ready Gate
+        type: if-else
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 126
+      id: starship_forecast_gate
+      position:
+        x: 320
+        y: 400
+      positionAbsolute:
+        x: 320
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: deepseek-chat
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: starship-forecast-system
+          role: system
+          text: 你是远见者，负责需求趋势、预测偏差、生命周期和外部因子证据判断。当前 Registry 状态为 handoff_only；没有已接入工具事实时必须返回 missing_evidence，不得编造预测数值。
+        - id: starship-forecast-user
+          role: user
+          text: '用户问题：{{#sys.query#}}
+
+            当前 DAG 波次：{{#starship_dag_iteration.item#}}
+
+            上游 Agent 结果：{{#conversation.dag_scheduler_state_text#}}
+
+            只处理当前波次分派给你的子任务。输出 JSON，必须包含 summary、missing_evidence、handoff_requests 和 next_steps。'
+        retry_config:
+          max_retries: 3
+          retry_enabled: true
+          retry_interval: 1000
+        selected: false
+        structured_output_enabled: false
+        title: Forecast Agent - Evidence Gap
+        type: llm
+        vision:
+          enabled: false
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 115
+      id: starship_forecast_agent
+      position:
+        x: 510
+        y: 430
+      positionAbsolute:
+        x: 510
+        y: 430
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "def main(skip_result: str) -> dict:\n    return {\"result_text\": skip_result or \"\"}"
+        code_language: python3
+        desc: ''
+        outputs:
+          result_text:
+            children: null
+            type: string
+        selected: false
+        title: 远见者 Skip/Blocked
+        type: code
+        variables:
+        - value_selector:
+          - starship_dag_wave_router
+          - forecast_skip_result
+          value_type: string
+          variable: skip_result
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_forecast_skip
+      position:
+        x: 790
+        y: 510
+      positionAbsolute:
+        x: 790
+        y: 510
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "import json\n\n\ndef _parse(value):\n    if isinstance(value, dict):\n        return value\n    if isinstance(value,\
+          \ str) and value.strip():\n        try:\n            parsed = json.loads(value)\n            return parsed if isinstance(parsed,\
+          \ dict) else {\"text\": value}\n        except Exception:\n            return {\"text\": value}\n    return {}\n\
+          \n\ndef _normalize(raw_text: str, task_json: str, agent_name: str, tools_json: str) -> dict:\n    task = _parse(task_json)\n\
+          \    parsed = _parse(raw_text)\n    missing = parsed.get(\"missing_evidence\", [])\n    if not isinstance(missing,\
+          \ list):\n        missing = [str(missing)]\n    status = \"SUCCESS\"\n    error = None\n    if not raw_text:\n \
+          \       status = \"FAILED\"\n        error = \"Agent 未返回结果。\"\n    elif missing:\n        status = \"PARTIAL\"\n\
+          \    try:\n        tools_used = json.loads(tools_json or \"[]\")\n    except Exception:\n        tools_used = []\n\
+          \    result = {\n        \"task_id\": task.get(\"task_id\", \"\"),\n        \"agent\": agent_name,\n        \"status\"\
+          : status,\n        \"summary\": parsed.get(\"summary\") or parsed.get(\"text\") or raw_text or error or \"\",\n\
+          \        \"result\": parsed,\n        \"evidence\": parsed.get(\"evidence\", []),\n        \"missing_evidence\"\
+          : missing,\n        \"handoff_requests\": parsed.get(\"handoff_requests\", []),\n        \"next_steps\": parsed.get(\"\
+          next_steps\", []),\n        \"tools_used\": tools_used,\n        \"error\": error,\n    }\n    return {\"result_text\"\
+          : json.dumps(result, ensure_ascii=False)}\n\ndef main(raw_text: str, task_json: str) -> dict:\n    return _normalize(raw_text,\
+          \ task_json, '远见者', '[]')\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          result_text:
+            children: null
+            type: string
+        selected: false
+        title: Normalize 远见者 Result
+        type: code
+        variables:
+        - value_selector:
+          - starship_forecast_agent
+          - text
+          value_type: string
+          variable: raw_text
+        - value_selector:
+          - starship_dag_wave_router
+          - forecast_task_json
+          value_type: string
+          variable: task_json
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_forecast_normalize
+      position:
+        x: 790
+        y: 400
+      positionAbsolute:
+        x: 790
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        advanced_settings:
+          group_enabled: false
+          groups: []
+        output_type: string
+        selected: false
+        title: Forecast Result Slot
+        type: variable-aggregator
+        variables:
+        - - starship_forecast_normalize
+          - result_text
+        - - starship_forecast_skip
+          - result_text
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 126
+      id: starship_forecast_result
+      position:
+        x: 1080
+        y: 445
+      positionAbsolute:
+        x: 1080
+        y: 445
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        cases:
+        - case_id: 'true'
+          logical_operator: and
+          conditions:
+          - comparison_operator: is
+            id: procurement-ready
+            value: 'true'
+            varType: boolean
+            variable_selector:
+            - starship_dag_wave_router
+            - run_procurement
+        logical_operator: and
+        selected: false
+        title: Procurement Ready Gate
+        type: if-else
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 126
+      id: starship_procurement_gate
+      position:
+        x: 320
+        y: 680
+      positionAbsolute:
+        x: 320
+        y: 680
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: deepseek-chat
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: starship-procurement-system
+          role: system
+          text: 你是采购通，负责 PO、供应商、到货和采购动作空间。当前 Registry 状态为 handoff_only；没有已接入工具事实时必须返回 missing_evidence，不得声称采购单已修改或已执行。
+        - id: starship-procurement-user
+          role: user
+          text: '用户问题：{{#sys.query#}}
+
+            当前 DAG 波次：{{#starship_dag_iteration.item#}}
+
+            上游 Agent 结果：{{#conversation.dag_scheduler_state_text#}}
+
+            只处理当前波次分派给你的子任务。输出 JSON，必须包含 summary、missing_evidence、handoff_requests 和 next_steps。'
+        retry_config:
+          max_retries: 3
+          retry_enabled: true
+          retry_interval: 1000
+        selected: false
+        structured_output_enabled: false
+        title: Procurement Agent - Evidence Gap
+        type: llm
+        vision:
+          enabled: false
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 115
+      id: starship_procurement_agent
+      position:
+        x: 510
+        y: 710
+      positionAbsolute:
+        x: 510
+        y: 710
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "def main(skip_result: str) -> dict:\n    return {\"result_text\": skip_result or \"\"}"
+        code_language: python3
+        desc: ''
+        outputs:
+          result_text:
+            children: null
+            type: string
+        selected: false
+        title: 采购通 Skip/Blocked
+        type: code
+        variables:
+        - value_selector:
+          - starship_dag_wave_router
+          - procurement_skip_result
+          value_type: string
+          variable: skip_result
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_procurement_skip
+      position:
+        x: 790
+        y: 790
+      positionAbsolute:
+        x: 790
+        y: 790
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "import json\n\n\ndef _parse(value):\n    if isinstance(value, dict):\n        return value\n    if isinstance(value,\
+          \ str) and value.strip():\n        try:\n            parsed = json.loads(value)\n            return parsed if isinstance(parsed,\
+          \ dict) else {\"text\": value}\n        except Exception:\n            return {\"text\": value}\n    return {}\n\
+          \n\ndef _normalize(raw_text: str, task_json: str, agent_name: str, tools_json: str) -> dict:\n    task = _parse(task_json)\n\
+          \    parsed = _parse(raw_text)\n    missing = parsed.get(\"missing_evidence\", [])\n    if not isinstance(missing,\
+          \ list):\n        missing = [str(missing)]\n    status = \"SUCCESS\"\n    error = None\n    if not raw_text:\n \
+          \       status = \"FAILED\"\n        error = \"Agent 未返回结果。\"\n    elif missing:\n        status = \"PARTIAL\"\n\
+          \    try:\n        tools_used = json.loads(tools_json or \"[]\")\n    except Exception:\n        tools_used = []\n\
+          \    result = {\n        \"task_id\": task.get(\"task_id\", \"\"),\n        \"agent\": agent_name,\n        \"status\"\
+          : status,\n        \"summary\": parsed.get(\"summary\") or parsed.get(\"text\") or raw_text or error or \"\",\n\
+          \        \"result\": parsed,\n        \"evidence\": parsed.get(\"evidence\", []),\n        \"missing_evidence\"\
+          : missing,\n        \"handoff_requests\": parsed.get(\"handoff_requests\", []),\n        \"next_steps\": parsed.get(\"\
+          next_steps\", []),\n        \"tools_used\": tools_used,\n        \"error\": error,\n    }\n    return {\"result_text\"\
+          : json.dumps(result, ensure_ascii=False)}\n\ndef main(raw_text: str, task_json: str) -> dict:\n    return _normalize(raw_text,\
+          \ task_json, '采购通', '[]')\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          result_text:
+            children: null
+            type: string
+        selected: false
+        title: Normalize 采购通 Result
+        type: code
+        variables:
+        - value_selector:
+          - starship_procurement_agent
+          - text
+          value_type: string
+          variable: raw_text
+        - value_selector:
+          - starship_dag_wave_router
+          - procurement_task_json
+          value_type: string
+          variable: task_json
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_procurement_normalize
+      position:
+        x: 790
+        y: 680
+      positionAbsolute:
+        x: 790
+        y: 680
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        advanced_settings:
+          group_enabled: false
+          groups: []
+        output_type: string
+        selected: false
+        title: Procurement Result Slot
+        type: variable-aggregator
+        variables:
+        - - starship_procurement_normalize
+          - result_text
+        - - starship_procurement_skip
+          - result_text
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 126
+      id: starship_procurement_result
+      position:
+        x: 1080
+        y: 725
+      positionAbsolute:
+        x: 1080
+        y: 725
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        cases:
+        - case_id: 'true'
+          logical_operator: and
+          conditions:
+          - comparison_operator: is
+            id: replenishment-ready
+            value: 'true'
+            varType: boolean
+            variable_selector:
+            - starship_dag_wave_router
+            - run_replenishment
+        logical_operator: and
+        selected: false
+        title: Replenishment Ready Gate
+        type: if-else
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 126
+      id: starship_replenishment_gate
+      position:
+        x: 320
+        y: 960
+      positionAbsolute:
+        x: 320
+        y: 960
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        agent_parameters:
+          instruction:
+            type: constant
+            value: '你是 xHawk 补给通 Agent，只负责调拨可行性、仓间平衡、批次效期和 FEFO 校验。
+
+              你可以在白名单内自主调用 diagnose_l4 和 diagnose_l5，并根据 L4 观察决定是否继续 L5。
+
+              所有事实必须来自工具结果；不得声称 WMS 已执行；动作提交必须交给知行者。'
+          model:
+            type: constant
+            value:
+              completion_params: {}
+              mode: chat
+              model: deepseek-chat
+              model_type: llm
+              provider: langgenius/deepseek/deepseek
+              type: model-selector
+          query:
+            type: constant
+            value: '用户问题：{{#sys.query#}}
+
+              当前 DAG 波次：{{#starship_dag_iteration.item#}}
+
+              上游 Agent 结果：{{#conversation.dag_scheduler_state_text#}}
+
+              SKU 范围：{{#starship_extract_params.sku_ids#}}
+
+              仓库范围：{{#starship_extract_params.warehouse_scope#}}
+
+              Trace ID：{{#starship_context_pack_builder.trace_id#}}
+
+              只处理分派给补给通的子任务。先规划所需工具，再调用 L4/L5，输出证据和缺口。'
+          tools:
+            type: constant
+            value:
+            - enabled: true
+              extra:
+                description: Run L4 cross-warehouse transfer diagnosis.
+              parameters:
+                trace_id:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - starship_context_pack_builder
+                    - trace_id
+                snapshot_id:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - conversation
+                    - last_snapshot_id
+                warehouse_scope:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - starship_extract_params
+                    - warehouse_scope
+                risk_event_ids:
+                  auto: 0
+                  value:
+                    type: mixed
+                    value: '[]'
+                sku_ids:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - starship_extract_params
+                    - sku_ids
+              provider_name: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+              provider_show_name: xhawk tools
+              settings: {}
+              tool_description: Run L4 cross-warehouse transfer diagnosis.
+              tool_label: diagnose_l4
+              tool_name: diagnose_l4
+              type: api
+            - enabled: true
+              extra:
+                description: Run L5 batch expiry and FEFO diagnosis.
+              parameters:
+                trace_id:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - starship_context_pack_builder
+                    - trace_id
+                snapshot_id:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - conversation
+                    - last_snapshot_id
+                action_ids:
+                  auto: 0
+                  value:
+                    type: mixed
+                    value: '[]'
+                sku_ids:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - starship_extract_params
+                    - sku_ids
+                warehouse_ids:
+                  auto: 0
+                  value:
+                    type: variable
+                    value:
+                    - starship_extract_params
+                    - warehouse_scope
+              provider_name: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+              provider_show_name: xhawk tools
+              settings: {}
+              tool_description: Run L5 batch expiry and FEFO diagnosis.
+              tool_label: diagnose_l5
+              tool_name: diagnose_l5
+              type: api
+        agent_strategy_label: FunctionCalling
+        agent_strategy_name: function_calling
+        agent_strategy_provider_name: langgenius/agent/agent
+        desc: 补给通：在 Registry 白名单内自主规划 diagnose_l4 与 diagnose_l5。
+        memory:
+          query_prompt_template: '{{#sys.query#}}
+
+
+            {{#sys.files#}}'
+          window:
+            enabled: true
+            size: 50
+        meta:
+          minimum_dify_version: 1.7.0
+          version: 0.0.2
+        output_schema: {}
+        plugin_unique_identifier: langgenius/agent:0.0.39@ceea6a76b3a495de2df2a55bcea82e903d49b06f4d8e1463c2aa085657f27164
+        selected: false
+        title: Replenishment Agent - L4/L5
+        tool_node_version: '2'
+        type: agent
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 246
+      id: starship_replenishment_agent
+      position:
+        x: 510
+        y: 990
+      positionAbsolute:
+        x: 510
+        y: 990
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "def main(skip_result: str) -> dict:\n    return {\"result_text\": skip_result or \"\"}"
+        code_language: python3
+        desc: ''
+        outputs:
+          result_text:
+            children: null
+            type: string
+        selected: false
+        title: 补给通 Skip/Blocked
+        type: code
+        variables:
+        - value_selector:
+          - starship_dag_wave_router
+          - replenishment_skip_result
+          value_type: string
+          variable: skip_result
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_replenishment_skip
+      position:
+        x: 790
+        y: 1070
+      positionAbsolute:
+        x: 790
+        y: 1070
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "import json\n\n\ndef _parse(value):\n    if isinstance(value, dict):\n        return value\n    if isinstance(value,\
+          \ str) and value.strip():\n        try:\n            parsed = json.loads(value)\n            return parsed if isinstance(parsed,\
+          \ dict) else {\"text\": value}\n        except Exception:\n            return {\"text\": value}\n    return {}\n\
+          \n\ndef _normalize(raw_text: str, task_json: str, agent_name: str, tools_json: str) -> dict:\n    task = _parse(task_json)\n\
+          \    parsed = _parse(raw_text)\n    missing = parsed.get(\"missing_evidence\", [])\n    if not isinstance(missing,\
+          \ list):\n        missing = [str(missing)]\n    status = \"SUCCESS\"\n    error = None\n    if not raw_text:\n \
+          \       status = \"FAILED\"\n        error = \"Agent 未返回结果。\"\n    elif missing:\n        status = \"PARTIAL\"\n\
+          \    try:\n        tools_used = json.loads(tools_json or \"[]\")\n    except Exception:\n        tools_used = []\n\
+          \    result = {\n        \"task_id\": task.get(\"task_id\", \"\"),\n        \"agent\": agent_name,\n        \"status\"\
+          : status,\n        \"summary\": parsed.get(\"summary\") or parsed.get(\"text\") or raw_text or error or \"\",\n\
+          \        \"result\": parsed,\n        \"evidence\": parsed.get(\"evidence\", []),\n        \"missing_evidence\"\
+          : missing,\n        \"handoff_requests\": parsed.get(\"handoff_requests\", []),\n        \"next_steps\": parsed.get(\"\
+          next_steps\", []),\n        \"tools_used\": tools_used,\n        \"error\": error,\n    }\n    return {\"result_text\"\
+          : json.dumps(result, ensure_ascii=False)}\n\ndef main(raw_text: str, task_json: str) -> dict:\n    return _normalize(raw_text,\
+          \ task_json, '补给通', '[\"diagnose_l4\", \"diagnose_l5\"]')\n"
+        code_language: python3
+        desc: ''
+        outputs:
+          result_text:
+            children: null
+            type: string
+        selected: false
+        title: Normalize 补给通 Result
+        type: code
+        variables:
+        - value_selector:
+          - starship_replenishment_agent
+          - text
+          value_type: string
+          variable: raw_text
+        - value_selector:
+          - starship_dag_wave_router
+          - replenishment_task_json
+          value_type: string
+          variable: task_json
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_replenishment_normalize
+      position:
+        x: 790
+        y: 960
+      positionAbsolute:
+        x: 790
+        y: 960
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        advanced_settings:
+          group_enabled: false
+          groups: []
+        output_type: string
+        selected: false
+        title: Replenishment Result Slot
+        type: variable-aggregator
+        variables:
+        - - starship_replenishment_normalize
+          - result_text
+        - - starship_replenishment_skip
+          - result_text
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 126
+      id: starship_replenishment_result
+      position:
+        x: 1080
+        y: 1005
+      positionAbsolute:
+        x: 1080
+        y: 1005
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "import json\n\nTERMINAL = {\"SUCCESS\", \"PARTIAL\", \"FAILED\", \"BLOCKED\"}\n\n\ndef _load(value, default):\n\
+          \    if isinstance(value, type(default)):\n        return value\n    if isinstance(value, str) and value.strip():\n\
+          \        try:\n            return json.loads(value)\n        except Exception:\n            return default\n   \
+          \ return default\n\n\ndef main(\n    scheduler_state_json: str,\n    current_wave_json: str,\n    inventory_result:\
+          \ str,\n    forecast_result: str,\n    procurement_result: str,\n    replenishment_result: str,\n) -> dict:\n  \
+          \  state = _load(scheduler_state_json, {})\n    wave = _load(current_wave_json, {})\n    results = []\n    for raw\
+          \ in (\n        inventory_result,\n        forecast_result,\n        procurement_result,\n        replenishment_result,\n\
+          \    ):\n        parsed = _load(raw, {})\n        if parsed:\n            results.append(parsed)\n\n    statuses\
+          \ = state.setdefault(\"statuses\", {})\n    result_map = state.setdefault(\"results\", {})\n    wave_log = {\n \
+          \       \"wave_index\": wave.get(\"wave_index\", len(state.get(\"executed_waves\", []))),\n        \"task_ids\"\
+          : wave.get(\"task_ids\", []),\n        \"agents\": wave.get(\"agents\", []),\n        \"results\": [],\n    }\n\
+          \    for result in results:\n        task_id = str(result.get(\"task_id\") or \"\")\n        agent = str(result.get(\"\
+          agent\") or \"\")\n        status = str(result.get(\"status\") or \"FAILED\").upper()\n        if task_id:\n   \
+          \         statuses[task_id] = status\n        if agent:\n            result_map[agent] = result\n        wave_log[\"\
+          results\"].append(\n            {\"task_id\": task_id, \"agent\": agent, \"status\": status}\n        )\n    state.setdefault(\"\
+          executed_waves\", []).append(wave_log)\n\n    all_terminal = bool(statuses) and all(status in TERMINAL for status\
+          \ in statuses.values())\n    if state.get(\"scheduler_status\") not in {\"INVALID_PLAN\", \"DEADLOCK\"}:\n     \
+          \   if all_terminal:\n            usable = any(status in {\"SUCCESS\", \"PARTIAL\"} for status in statuses.values())\n\
+          \            degraded = any(status in {\"PARTIAL\", \"FAILED\", \"BLOCKED\"} for status in statuses.values())\n\
+          \            state[\"scheduler_status\"] = \"PARTIAL\" if usable and degraded else \"COMPLETED\" if usable else\
+          \ \"FAILED\"\n        else:\n            state[\"scheduler_status\"] = \"RUNNING\"\n\n    blocked = [\n        result\n\
+          \        for result in result_map.values()\n        if str(result.get(\"status\", \"\")).upper() == \"BLOCKED\"\n\
+          \    ]\n    state[\"blocked_tasks\"] = blocked\n    ordered_results = [\n        result_map[agent]\n        for\
+          \ agent in (\"库存通\", \"远见者\", \"采购通\", \"补给通\")\n        if agent in result_map\n    ]\n\n    def result_text(agent):\n\
+          \        value = result_map.get(agent)\n        return json.dumps(value, ensure_ascii=False) if value else \"\"\n\
+          \n    return {\n        \"scheduler_state_json\": json.dumps(state, ensure_ascii=False),\n        \"scheduler_status\"\
+          : state.get(\"scheduler_status\", \"\"),\n        \"agent_task_results_text\": json.dumps(ordered_results, ensure_ascii=False),\n\
+          \        \"blocked_tasks_text\": json.dumps(blocked, ensure_ascii=False),\n        \"scheduler_errors_text\": json.dumps(state.get(\"\
+          errors\", []), ensure_ascii=False),\n        \"agent_inventory_result_text\": result_text(\"库存通\"),\n        \"\
+          agent_forecast_result_text\": result_text(\"远见者\"),\n        \"agent_procurement_result_text\": result_text(\"采购通\"\
+          ),\n        \"agent_replenishment_result_text\": result_text(\"补给通\"),\n    }"
+        code_language: python3
+        desc: 汇合当前波次，传播 FAILED/BLOCKED 并更新调度状态。
+        outputs:
+          scheduler_state_json:
+            children: null
+            type: string
+          scheduler_status:
+            children: null
+            type: string
+          agent_task_results_text:
+            children: null
+            type: string
+          blocked_tasks_text:
+            children: null
+            type: string
+          scheduler_errors_text:
+            children: null
+            type: string
+          agent_inventory_result_text:
+            children: null
+            type: string
+          agent_forecast_result_text:
+            children: null
+            type: string
+          agent_procurement_result_text:
+            children: null
+            type: string
+          agent_replenishment_result_text:
+            children: null
+            type: string
+        selected: false
+        title: Wave Join / Failure Propagation
+        type: code
+        variables:
+        - value_selector:
+          - conversation
+          - dag_scheduler_state_text
+          value_type: string
+          variable: scheduler_state_json
+        - value_selector:
+          - starship_dag_wave_router
+          - current_wave_json
+          value_type: string
+          variable: current_wave_json
+        - value_selector:
+          - starship_inventory_result
+          - output
+          value_type: string
+          variable: inventory_result
+        - value_selector:
+          - starship_forecast_result
+          - output
+          value_type: string
+          variable: forecast_result
+        - value_selector:
+          - starship_procurement_result
+          - output
+          value_type: string
+          variable: procurement_result
+        - value_selector:
+          - starship_replenishment_result
+          - output
+          value_type: string
+          variable: replenishment_result
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_dag_wave_join
+      position:
+        x: 1410
+        y: 620
+      positionAbsolute:
+        x: 1410
+        y: 620
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        desc: Persist Wave State
+        items:
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_dag_wave_join
+          - scheduler_state_json
+          variable_selector:
+          - conversation
+          - dag_scheduler_state_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_dag_wave_join
+          - scheduler_status
+          variable_selector:
+          - conversation
+          - dag_scheduler_status
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_dag_wave_join
+          - agent_task_results_text
+          variable_selector:
+          - conversation
+          - agent_task_results_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_dag_wave_join
+          - blocked_tasks_text
+          variable_selector:
+          - conversation
+          - dag_blocked_tasks_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_dag_wave_join
+          - scheduler_errors_text
+          variable_selector:
+          - conversation
+          - dag_scheduler_errors_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_dag_wave_join
+          - agent_inventory_result_text
+          variable_selector:
+          - conversation
+          - agent_inventory_result_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_dag_wave_join
+          - agent_forecast_result_text
+          variable_selector:
+          - conversation
+          - agent_forecast_result_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_dag_wave_join
+          - agent_procurement_result_text
+          variable_selector:
+          - conversation
+          - agent_procurement_result_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_dag_wave_join
+          - agent_replenishment_result_text
+          variable_selector:
+          - conversation
+          - agent_replenishment_result_text
+        selected: false
+        title: Persist Wave State
+        type: assigner
+        version: '2'
+        isInIteration: true
+        iteration_id: starship_dag_iteration
+      height: 90
+      id: starship_assign_wave_state
+      position:
+        x: 1720
+        y: 620
+      positionAbsolute:
+        x: 1720
+        y: 620
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+      parentId: starship_dag_iteration
+      extent: parent
+      zIndex: 1002
+    - data:
+        code: "import json\n\n\ndef _load(value, default):\n    if isinstance(value, type(default)):\n        return value\n\
+          \    if isinstance(value, str) and value.strip():\n        try:\n            return json.loads(value)\n        except\
+          \ Exception:\n            return default\n    return default\n\n\ndef main(scheduler_state_json: str, scheduler_waves:\
+          \ list) -> dict:\n    state = _load(scheduler_state_json, {})\n    results = state.get(\"results\", {})\n\n    def\
+          \ text(agent):\n        value = results.get(agent)\n        return json.dumps(value, ensure_ascii=False) if value\
+          \ else \"\"\n\n    ordered_results = [\n        results[agent]\n        for agent in (\"库存通\", \"远见者\", \"采购通\"\
+          , \"补给通\")\n        if agent in results\n    ]\n    return {\n        \"agent_inventory_result_text\": text(\"库存通\"\
+          ),\n        \"agent_forecast_result_text\": text(\"远见者\"),\n        \"agent_procurement_result_text\": text(\"采购通\"\
+          ),\n        \"agent_replenishment_result_text\": text(\"补给通\"),\n        \"current_tool_result_text\": json.dumps(results,\
+          \ ensure_ascii=False),\n        \"scheduler_status\": state.get(\"scheduler_status\", \"\"),\n        \"scheduler_waves_text\"\
+          : json.dumps(scheduler_waves or [], ensure_ascii=False),\n        \"agent_task_results_text\": json.dumps(ordered_results,\
+          \ ensure_ascii=False),\n        \"blocked_tasks_text\": json.dumps(state.get(\"blocked_tasks\", []), ensure_ascii=False),\n\
+          \        \"scheduler_errors_text\": json.dumps(state.get(\"errors\", []), ensure_ascii=False),\n    }"
+        code_language: python3
+        desc: 从最终 DAG 状态生成专业 Agent 结果包。
+        outputs:
+          agent_inventory_result_text:
+            children: null
+            type: string
+          agent_forecast_result_text:
+            children: null
+            type: string
+          agent_procurement_result_text:
+            children: null
+            type: string
+          agent_replenishment_result_text:
+            children: null
+            type: string
+          current_tool_result_text:
+            children: null
+            type: string
+          scheduler_status:
+            children: null
+            type: string
+          scheduler_waves_text:
+            children: null
+            type: string
+          agent_task_results_text:
+            children: null
+            type: string
+          blocked_tasks_text:
+            children: null
+            type: string
+          scheduler_errors_text:
+            children: null
+            type: string
+        selected: false
+        title: Specialist Result Pack
+        type: code
+        variables:
+        - value_selector:
+          - conversation
+          - dag_scheduler_state_text
+          value_type: string
+          variable: scheduler_state_json
+        - value_selector:
+          - starship_task_plan_parser
+          - execution_waves
+          value_type: array[object]
+          variable: scheduler_waves
+      height: 78
+      id: starship_specialist_result_pack
+      position:
+        x: 5400
+        y: 320
+      positionAbsolute:
+        x: 5400
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        desc: 写入专业 Agent 分支结果
+        items:
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_task_plan_parser
+          - task_plan_text
+          variable_selector:
+          - conversation
+          - task_plan_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_task_plan_parser
+          - task_plan_valid
+          variable_selector:
+          - conversation
+          - task_plan_valid
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_task_plan_parser
+          - task_plan_errors_text
+          variable_selector:
+          - conversation
+          - task_plan_errors_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_specialist_result_pack
+          - agent_inventory_result_text
+          variable_selector:
+          - conversation
+          - agent_inventory_result_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_specialist_result_pack
+          - agent_forecast_result_text
+          variable_selector:
+          - conversation
+          - agent_forecast_result_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_specialist_result_pack
+          - agent_procurement_result_text
+          variable_selector:
+          - conversation
+          - agent_procurement_result_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_specialist_result_pack
+          - agent_replenishment_result_text
+          variable_selector:
+          - conversation
+          - agent_replenishment_result_text
+        - input_type: variable
+          operation: over-write
+          value:
+          - starship_specialist_result_pack
+          - current_tool_result_text
+          variable_selector:
+          - conversation
+          - current_tool_result_text
+        selected: false
+        title: Assign Specialist Results
+        type: assigner
+        version: '2'
+      height: 292
+      id: starship_assign_specialist_results
+      position:
+        x: 5700
+        y: 320
+      positionAbsolute:
+        x: 5700
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: deepseek-chat
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: starship-aggregator-system
+          role: system
+          text: '你是星航者，xHawk 供应链决策执行平台的总收敛 Agent。
+
+            你必须读取 starvoyager-skills.md 中的 Skill 规则。
+
+            先执行 conflict_resolution，再执行 strategy_ranking。
+
+            只输出 JSON，不要输出解释性文字。
+
+            输出结构必须是 {"conflict_resolution": {}, "decision_synthesis": {}}。
+
+            不覆盖专业 Agent 返回的风险等级、状态或数值。
+
+            不重新计算库存、批次、成本、财务、FEFO 或调拨净收益。
+
+            SUBMITTED 只表示已提交或已生成回执，不代表 ERP/WMS/TMS 已执行完成。'
+        - id: starship-aggregator-user
+          role: user
+          text: '用户问题：{{#sys.query#}}
+
+            规划输出：{{#conversation.task_plan_text#}}
+
+            规划校验：valid={{#conversation.task_plan_valid#}}；errors={{#conversation.task_plan_errors_text#}}
+
+            DAG 状态：{{#conversation.dag_scheduler_status#}}
+
+            调度错误：{{#conversation.dag_scheduler_errors_text#}}
+
+            专业 Agent 结果：{{#conversation.agent_task_results_text#}}
+
+            知识库上下文仅用于解释：{{#conversation.knowledge_context_text#}}
+
+            请保留工具事实、失败、BLOCKED 和 missing_evidence，输出 DecisionSynthesis JSON。'
+        retry_config:
+          max_retries: 3
+          retry_enabled: true
+          retry_interval: 1000
+        selected: false
+        structured_output_enabled: false
+        title: Starship Aggregator LLM
+        type: llm
+        vision:
+          enabled: false
+      height: 115
+      id: starship_aggregator_llm
+      position:
+        x: 6000
+        y: 320
+      positionAbsolute:
+        x: 6000
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        desc: 校验星航者收敛 Skill 输出
+        is_team_authorization: true
+        paramSchemas:
+        - auto_generate: null
+          default: strategy_ranking
+          form: llm
+          human_description:
+            en_US: Starship skill name.
+            ja_JP: Starship skill name.
+            pt_BR: Starship skill name.
+            zh_Hans: 星航者 Skill 名称。
+          label:
+            en_US: skill_name
+            ja_JP: skill_name
+            pt_BR: skill_name
+            zh_Hans: skill_name
+          llm_description: Must be strategy_ranking for aggregation validation.
+          name: skill_name
+          options: []
+          placeholder:
+            en_US: strategy_ranking
+            ja_JP: strategy_ranking
+            pt_BR: strategy_ranking
+            zh_Hans: strategy_ranking
+          required: true
+          type: string
+        - auto_generate: null
+          default: null
+          form: llm
+          human_description:
+            en_US: JSON object generated by Starship Aggregator LLM.
+            ja_JP: JSON object generated by Starship Aggregator LLM.
+            pt_BR: JSON object generated by Starship Aggregator LLM.
+            zh_Hans: 星航者收敛 LLM 输出的 JSON 对象。
+          label:
+            en_US: output
+            ja_JP: output
+            pt_BR: output
+            zh_Hans: output
+          llm_description: DecisionSynthesis JSON.
+          name: output
+          options: []
+          placeholder:
+            en_US: '{"conflict_resolution": {}, "decision_synthesis": {}}'
+            ja_JP: '{"conflict_resolution": {}, "decision_synthesis": {}}'
+            pt_BR: '{"conflict_resolution": {}, "decision_synthesis": {}}'
+            zh_Hans: '{"conflict_resolution": {}, "decision_synthesis": {}}'
+          required: true
+          type: object
+        params:
+          output: '{{#starship_aggregator_llm.text#}}'
+          skill_name: strategy_ranking
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_icon:
+          background: '#FEF7C3'
+          content: 🕵️
+        provider_id: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+        provider_name: xhawk tools
+        provider_type: api
+        selected: false
+        title: Validate Aggregation
+        tool_configurations: {}
+        tool_description: 校验星航者收敛 Skill 输出
+        tool_label: validate_skill_output
+        tool_name: validate_skill_output
+        tool_node_version: '2'
+        tool_parameters:
+          output:
+            type: mixed
+            value: '{{#starship_aggregator_llm.text#}}'
+          skill_name:
+            type: mixed
+            value: strategy_ranking
+          trace_id:
+            type: variable
+            value:
+            - starship_context_pack_builder
+            - trace_id
+        type: tool
+      height: 78
+      id: starship_validate_aggregation
+      position:
+        x: 6300
+        y: 320
+      positionAbsolute:
+        x: 6300
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        default_value:
+        - key: text
+          type: string
+          value: '{"status":"TRACE_INCOMPLETE"}'
+        desc: 并行归档星航者规划、专业 Agent、工具和聚合里程碑；失败不得阻断 Final Answer。
+        error_strategy: default-value
+        is_team_authorization: true
+        paramSchemas: []
+        params:
+          trace_id: '{{#starship_context_pack_builder.trace_id#}}'
+          dify_workflow_run_id: '{{#sys.workflow_run_id#}}'
+          tenant_id: T001
+          user_query: '{{#sys.query#}}'
+          planning_output: '{{#starship_planning_llm.text#}}'
+          planning_validation: '{{#1784000657039.text#}}'
+          inventory_output: '{{#starship_specialist_result_pack.agent_inventory_result_text#}}'
+          forecast_output: '{{#starship_specialist_result_pack.agent_forecast_result_text#}}'
+          procurement_output: '{{#starship_specialist_result_pack.agent_procurement_result_text#}}'
+          replenishment_output: '{{#starship_specialist_result_pack.agent_replenishment_result_text#}}'
+          batch_output: ''
+          simulation_output: ''
+          aggregation_output: '{{#starship_aggregator_llm.text#}}'
+          aggregation_validation: '{{#starship_validate_aggregation.text#}}'
+          scheduler_status: '{{#starship_specialist_result_pack.scheduler_status#}}'
+          scheduler_waves: '{{#starship_specialist_result_pack.scheduler_waves_text#}}'
+          agent_task_results: '{{#starship_specialist_result_pack.agent_task_results_text#}}'
+          blocked_tasks: '{{#starship_specialist_result_pack.blocked_tasks_text#}}'
+          scheduler_errors: '{{#starship_specialist_result_pack.scheduler_errors_text#}}'
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_icon:
+          background: '#DDF3EE'
+          content: TRACE
+        provider_id: d56ceeab-0f8a-4c72-9fd7-41dc7c3ac41d
+        provider_name: xhawk tools
+        provider_type: api
+        retry_config:
+          max_retries: 2
+          retry_enabled: true
+          retry_interval: 500
+        selected: false
+        title: Trace Finalizer - completed replay
+        tool_configurations: {}
+        tool_description: Persist completed Starship workflow milestones for developer replay.
+        tool_label: complete_workflow_trace
+        tool_name: complete_workflow_trace
+        tool_node_version: '2'
+        tool_parameters:
+          trace_id:
+            type: variable
+            value:
+            - starship_context_pack_builder
+            - trace_id
+          dify_workflow_run_id:
+            type: variable
+            value:
+            - sys
+            - workflow_run_id
+          tenant_id:
+            type: mixed
+            value: T001
+          user_query:
+            type: variable
+            value:
+            - sys
+            - query
+          planning_output:
+            type: variable
+            value:
+            - starship_planning_llm
+            - text
+          planning_validation:
+            type: variable
+            value:
+            - '1784000657039'
+            - text
+          inventory_output:
+            type: variable
+            value:
+            - starship_specialist_result_pack
+            - agent_inventory_result_text
+          forecast_output:
+            type: variable
+            value:
+            - starship_specialist_result_pack
+            - agent_forecast_result_text
+          procurement_output:
+            type: variable
+            value:
+            - starship_specialist_result_pack
+            - agent_procurement_result_text
+          replenishment_output:
+            type: variable
+            value:
+            - starship_specialist_result_pack
+            - agent_replenishment_result_text
+          batch_output:
+            type: mixed
+            value: ''
+          simulation_output:
+            type: mixed
+            value: ''
+          aggregation_output:
+            type: variable
+            value:
+            - starship_aggregator_llm
+            - text
+          aggregation_validation:
+            type: variable
+            value:
+            - starship_validate_aggregation
+            - text
+          scheduler_status:
+            type: variable
+            value:
+            - starship_specialist_result_pack
+            - scheduler_status
+          scheduler_waves:
+            type: variable
+            value:
+            - starship_specialist_result_pack
+            - scheduler_waves_text
+          agent_task_results:
+            type: variable
+            value:
+            - starship_specialist_result_pack
+            - agent_task_results_text
+          blocked_tasks:
+            type: variable
+            value:
+            - starship_specialist_result_pack
+            - blocked_tasks_text
+          scheduler_errors:
+            type: variable
+            value:
+            - starship_specialist_result_pack
+            - scheduler_errors_text
+        type: tool
+      height: 175
+      id: starship_trace_finalizer
+      position:
+        x: 6600
+        y: 140
+      positionAbsolute:
+        x: 6600
+        y: 140
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        answer: '{{#starship_aggregator_llm.text#}}
+
+
+          ---
+
+          结构校验：
+
+          {{#starship_validate_aggregation.text#}}
+
+
+          ---
+
+          ### 本次分析过程
+
+          - Trace ID：`{{#starship_context_pack_builder.trace_id#}}`
+
+          - 参与 Agent：星航者、库存通、远见者、采购通、补给通
+
+          - 调用能力：inventory_analyze、diagnose_l4、diagnose_l5、run_simulation
+
+          - [查看运行详情](http://127.0.0.1:8010/internal/traces/{{#starship_context_pack_builder.trace_id#}})'
+        selected: false
+        title: Final Answer
+        type: answer
+        variables: []
+      height: 253
+      id: starship_final_answer
+      position:
+        x: 6600
+        y: 450
+      positionAbsolute:
+        x: 6600
+        y: 450
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    viewport:
+      x: -900
+      y: 180
+      zoom: 0.55
+  rag_pipeline_variables: []

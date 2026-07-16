@@ -1,3 +1,6 @@
+# 固定 Compose 项目名，避免与 Dify 的 docker 目录产生项目名冲突。
+name: xhawk
+
 services:
   # PostgreSQL 数据库
   postgres:

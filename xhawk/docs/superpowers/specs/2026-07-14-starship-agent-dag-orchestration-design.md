@@ -78,9 +78,9 @@
 
 ### 5.1 采用方案
 
-采用“Dify Loop 内四路静态 Agent 分支 + 每轮 Ready Set 调度”。
+采用“Dify 顺序 Iteration 遍历拓扑波次 + 波次内四路静态 Agent 分支”。
 
-本机 Dify 支持 Loop、Iteration 和 Iteration 并行模式，但不支持在 Loop/Iteration 中继续嵌套 Loop/Iteration。因此不使用“外层依赖波次 Loop + 内层并行 Iteration”，而是在一个 Loop 内固定放置四个条件分支。每轮由调度器计算 Ready Set，被选中且依赖已完成的 Agent 分支同时放行。
+本机 Dify 支持 Loop、Iteration 和并行分支，但不支持在 Loop/Iteration 中继续嵌套 Loop/Iteration。DAG Compiler 先完成拓扑排序并输出 `execution_waves`；外层使用顺序 Iteration 逐波执行，在每个波次内固定放置四个条件分支。每轮由当前 wave 决定 Gate，被选中的 Agent 分支同时放行。该结构不需要在运行中重新计算拓扑，失败传播仍由波次汇合节点根据上游状态处理。
 
 ### 5.2 未采用方案
 
@@ -98,13 +98,13 @@ User Input
   -> Starship Planning LLM
   -> Validate Task Plan
   -> DAG Compiler
-  -> DAG Execution Loop (max 4 waves)
-       -> Ready Set Calculator
+  -> DAG Wave Iteration (sequential, max 4 waves)
+       -> Current Wave Router
        -> Inventory Gate     -> Inventory Agent       --+
        -> Forecast Gate      -> Forecast Agent          | parallel in one wave
        -> Procurement Gate   -> Procurement Agent       |
        -> Replenishment Gate -> Replenishment Agent   --+
-       -> Wave Join / Scheduler State Update
+       -> Wave Join / Failure Propagation
   -> Specialist Result Pack
   -> Starship Aggregator LLM
   -> Validate Aggregation
@@ -152,27 +152,29 @@ DAG Compiler 接收 Planning LLM 输出和规划校验结果，生成规范化�
 
 校验失败时不调用任何专业 Agent。调度状态设为 `INVALID_PLAN`，错误内容进入统一聚合和最终回答，Trace Finalizer 仍然执行。
 
-### 7.2 Ready Set Calculator
+### 7.2 拓扑波次与 Current Wave Router
+
+DAG Compiler 使用拓扑排序生成 `execution_waves`。每个 wave 只包含依赖位于更早 wave 的任务；无依赖任务位于首个 wave，同一 wave 的任务可以并行。
 
 每轮开始时：
 
 1. 将依赖 `FAILED` 或 `BLOCKED` 任务的下游任务递归标记为 `BLOCKED`；
-2. 从剩余 `PENDING` 任务中选择所有依赖已完成的任务；
+2. 读取当前 Iteration wave 中的任务；
 3. 按 `assigned_agent` 生成四个布尔 Gate 和对应任务信封；
 4. 同一 Ready Set 中的 Agent 分支并行执行。
 
-若仍存在 `PENDING` 任务但 Ready Set 为空，调度状态设为 `DEADLOCK`，不得默认放行全部 Agent。
+拓扑排序无法覆盖全部任务时，DAG Compiler 在 Iteration 前将状态设为 `DEADLOCK`，不得生成可执行 wave，也不得默认放行全部 Agent。
 
-### 7.3 Loop 终止
+### 7.3 Iteration 终止
 
-一次运行最多选择四个 Agent，Loop 最大轮数为选中任务数，且绝不超过四轮。满足任一条件时终止：
+一次运行最多选择四个 Agent，Iteration wave 数不超过选中任务数，且绝不超过四轮。满足任一条件时终止：
 
 - 所有任务进入终态；
 - 调度状态为 `INVALID_PLAN`；
 - 调度状态为 `DEADLOCK`；
 - 达到最大轮数。
 
-达到最大轮数后仍有非终态任务时，状态设为 `DEADLOCK`，并输出明确错误，不静默生成成功结果。
+Iteration 完成后仍有非终态任务时，状态设为 `DEADLOCK`，并输出明确错误，不静默生成成功结果。
 
 ## 8. Agent 输入与输出契约
 
@@ -292,7 +294,7 @@ Trace Finalizer 与 Final Answer 从统一聚合校验节点并行执行。Final
 实施时：
 
 1. 移除临时 `Agent -> 直接回复 2` 连线和直接回答节点；
-2. 增加 Trace Initializer、DAG Compiler、DAG Loop、Ready Set、四个 Gate 和 Wave Join；
+2. 增加 Trace Initializer、DAG Compiler、DAG Wave Iteration、四个 Gate 和 Wave Join；
 3. 修复库存通导出节点 ID 与模板变量引用不一致；
 4. 将远见者、采购通和补给通改为 Loop 内同级条件分支；
 5. 保留补给通内部 L4/L5 的自主工具规划，不把 L4/L5 作为顶层 Agent 串行链；
@@ -308,8 +310,8 @@ Trace Finalizer 与 Final Answer 从统一聚合校验节点并行执行。Final
 - 所有 Edge 的 source/target 都存在；
 - 不存在悬空模板变量引用；
 - 正式画布没有临时直接回答节点；
-- DAG Loop 最大轮数不超过四；
-- 四个 Agent Gate 位于同一 Loop 内；
+- DAG Wave Iteration 的 wave 数不超过四；
+- 四个 Agent Gate 位于同一 Iteration 内；
 - Final Answer 与 Trace Finalizer 并行；
 - 所有 Agent 和工具引用同一个 Context Pack `trace_id`。
 

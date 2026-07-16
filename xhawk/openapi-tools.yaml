@@ -380,6 +380,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InventoryAnalysisResult"
+  /api/v1/traces/runs:
+    post:
+      operationId: initialize_workflow_trace
+      summary: Initialize a workflow trace before planning so the original user query is always recorded.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TraceRunCreate"
+      responses:
+        "201":
+          description: Initialized or idempotently refreshed trace run.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TraceRunResponse"
   /api/v1/traces/workflow/complete:
     post:
       operationId: complete_workflow_trace
@@ -399,6 +416,43 @@ paths:
                 $ref: "#/components/schemas/WorkflowTraceCompleteResponse"
 components:
   schemas:
+    TraceRunCreate:
+      type: object
+      required: [trace_id, user_query]
+      properties:
+        trace_id:
+          type: string
+        dify_workflow_run_id:
+          type: string
+          nullable: true
+        tenant_id:
+          type: string
+          default: T001
+        user_query:
+          type: string
+        attributes:
+          type: object
+          default: {}
+          additionalProperties: true
+    TraceRunResponse:
+      type: object
+      required: [trace_id, tenant_id, user_query, status, started_at]
+      properties:
+        trace_id:
+          type: string
+        dify_workflow_run_id:
+          type: string
+          nullable: true
+        tenant_id:
+          type: string
+        user_query:
+          type: string
+        status:
+          type: string
+          enum: [RUNNING, COMPLETED, PARTIAL, FAILED, TRACE_INCOMPLETE]
+        started_at:
+          type: string
+          format: date-time
     ValidateSkillOutputRequest:
       type: object
       required: [skill_name, output]
@@ -1500,6 +1554,21 @@ components:
           type: string
           default: ""
         aggregation_validation:
+          type: string
+          default: ""
+        scheduler_status:
+          type: string
+          default: ""
+        scheduler_waves:
+          type: string
+          default: ""
+        agent_task_results:
+          type: string
+          default: ""
+        blocked_tasks:
+          type: string
+          default: ""
+        scheduler_errors:
           type: string
           default: ""
     WorkflowTraceCompleteResponse:

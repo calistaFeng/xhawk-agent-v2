@@ -73,13 +73,14 @@ X-Trace-Token: <TRACE_WRITE_TOKEN>
 按以下顺序更新：
 
 1. 在 Dify 自定义工具 Provider 重新导入 `openapi-tools.yaml`。
-2. 确认新增工具 `complete_workflow_trace`。
-3. 导入活动模板 `dify/templates/_xHawk Starship Inventory Agent Registry Enterprise.yml`。
+2. 确认新增工具 `initialize_workflow_trace` 和 `complete_workflow_trace`。
+3. 导入活动模板 `dify/templates/xHawk Starship + Inventory Agent Registry Enterprise.yml`。
 4. 重新绑定 Knowledge Retrieval 数据集和模型配置。
 5. 确认 `Context Pack Builder` 输出 `trace_id`。
-6. 确认规划校验、库存通、L4、L5、simulation、聚合校验节点都传入相同 `trace_id`。
-7. 确认 `Trace Finalizer - completed replay` 与 `Final Answer` 从聚合校验节点并行执行。
-8. 确认 Finalizer 使用 `default-value` 错误策略和两次重试，失败时不阻断回答。
+6. 确认 `Trace Initializer - record user query` 位于 Planning 前，并传入 `sys.query`。
+7. 确认 DAG Compiler、库存通、补给通内部 L4/L5、聚合校验都传入同一个 `trace_id`。
+8. 确认 Finalizer 归档 `scheduler_status`、`scheduler_waves`、`agent_task_results`、`blocked_tasks` 和 `scheduler_errors`。
+9. 确认 `Trace Finalizer - completed replay` 与 `Final Answer` 从聚合校验节点并行执行，并使用 default-value 错误策略和两次重试。
 
 Final Answer 会附带：
 
@@ -139,11 +140,11 @@ Invoke-RestMethod -Method Get `
 
 运行状态：
 
-| 状态 | 含义 |
-| --- | --- |
-| `COMPLETED` | 必需阶段成功，回答与证据链完整。 |
-| `PARTIAL` | 有可用结论，但存在告警、非关键失败或证据缺口。 |
-| `FAILED` | 关键阶段失败且没有可信最终回答。 |
+| 状态                 | 含义                                            |
+| -------------------- | ----------------------------------------------- |
+| `COMPLETED`        | 必需阶段成功，回答与证据链完整。                |
+| `PARTIAL`          | 有可用结论，但存在告警、非关键失败或证据缺口。  |
+| `FAILED`           | 关键阶段失败且没有可信最终回答。                |
 | `TRACE_INCOMPLETE` | 业务可能成功，但 Trace 事件缺失或没有完成标记。 |
 
 ## 7. 数据保留

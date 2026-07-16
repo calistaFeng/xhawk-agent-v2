@@ -10,8 +10,8 @@ class GraphQueryBuilder:
     """
     图谱查询语句构建器。
     把白名单语义计划转换成模板化 nGQL。
-    Builder 只消费 `SemanticQueryPlan`，不会接收原始自然语言。模板里的 Tag、Edge 和字段
-    都由代码白名单控制，业务 ID 也会先转义后注入。
+    Builder 只消费 `SemanticQueryPlan`，不会接收原始自然语言。
+    模板里的 Tag、Edge 和字段都由代码白名单控制，业务 ID 也会先转义后注入。
     """
 
     def __init__(self, *, tenant_id: str, audit_guard: NqlAuditGuard | None = None) -> None:
